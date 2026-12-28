@@ -1,0 +1,21 @@
+/* Phase 2: verified host badge */
+.verified-badge {
+  background: color-mix(in srgb, var(--accent, #7c3aed) 16%, transparent);
+  color: var(--accent, #7c3aed);
+  gap: 0.2rem;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.35rem;
+}
+.verified-dot {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--accent, #7c3aed);
+  color: #fff;
+  margin-left: 0.3rem;
+  vertical-align: middle;
+}
+.ev-hero .verified-dot, .venue-hero .verified-dot { box-shadow: 0 0 0 2px rgba(255,255,255,.4); }

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="app-version" content="v133-2026-12-09" data-asset="94" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <title>Vaenue - live events & meetings</title>
+    <meta
+      name="description"
+      content="Host and discover live talk shows, seminars, sermons and meetings. Stage seats, scripture, transcripts, AI summaries."
+    />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="apple-mobile-web-app-title" content="Vaenue" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/brand/logo.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta property="og:title" content="Vaenue" />
+    <meta property="og:image" content="/icons/icon-512.png" />
+    <!-- desktop-hero-preload -->
+    <style>
+      /* Install prompt is always a fixed overlay, even before app.css loads or if a stale SW serves old CSS. */
+      #install-root {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        pointer-events: none;
+        display: none;
+      }
+      #install-root.has-banner {
+        display: block;
+      }
+      #install-root .install {
+        pointer-events: auto;
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 88px;
+        width: min(560px, calc(100% - 24px));
+      }
+    </style>
+    <link rel="stylesheet" href="/css/app.css?v=120" />
+    <link rel="stylesheet" href="/css/room.css?v=23" />
+    <link rel="stylesheet" href="/features/features.css" />
+    <script>
+      // apply saved theme before first paint (no flash)
+      try {
+        var p = JSON.parse(localStorage.getItem("venue.prefs") || "{}");
+        var d =
+          p.theme === "dark" ||
+          ((!p.theme || p.theme === "system") &&
+            matchMedia("(prefers-color-scheme: dark)").matches);
+        var r = document.documentElement;
+        r.dataset.theme = d ? "dark" : "light";
+        if (p.accent) r.style.setProperty("--accent", p.accent);
+        if (p.accent2) r.style.setProperty("--accent-2", p.accent2);
+        if (p.fontScale) r.style.setProperty("--font-scale", p.fontScale);
+      } catch (e) {}
+    </script>
+    <script>
+      // Redeploy safety net: if the stylesheet failed to load (origin restarting, stale cache),
+      // clear SW + caches and reload once. sessionStorage guards against loops.
+      (function () {
+        var KEY = "venue.cssHeal";
+        function styled() {
+          try {
+            return !!getComputedStyle(document.documentElement).getPropertyValue("--s1").trim();
+          } catch (e) { return true; }
+        }
+        function heal() {
+          if (sessionStorage.getItem(KEY)) return;
+          try { sessionStorage.setItem(KEY, "1"); } catch (e) { return; }
+          var done = function () { location.reload(); };
+          var jobs = [];
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+            jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+          }
+          if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+          Promise.all(jobs).then(done, done);
+        }
+        window.addEventListener("load", function () {
+          if (styled()) { try { sessionStorage.removeItem(KEY); } catch (e) {} return; }
+          setTimeout(function () { if (!styled()) heal(); }, 400);
+        });
+        document.addEventListener("error", function (ev) {
+          var n = ev.target;
+          if (n && n.tagName === "LINK" && n.rel === "stylesheet") setTimeout(function () { if (!styled()) heal(); }, 300);
+        }, true);
+      })();
+    </script>
+    <script type="importmap">
+      { "imports": { "/js/app.js": "/js/app.js?v=120" } }
+    </script>
+    <script type="module" src="/js/app.js?v=120"></script>
+  </head>
+  <body>
+    <div id="app">
+      <div style="min-height: 100dvh; display: grid; place-items: center">
+        <svg
+          width="56"
+          viewBox="0 0 160 160"
+          fill="var(--accent)"
+          aria-hidden="true"
+        >
+          <path
+            d="M25.4 57.52A13 13 0 0 1 46.6 42.48L80 89.54L113.4 42.48A13 13 0 0 1 134.6 57.52L90.6 119.52A13 13 0 0 1 69.4 119.52Z"
+          />
+        </svg>
+      </div>
+    </div>
+    <div id="install-root" hidden></div>
+    <noscript>Vaenue needs JavaScript to run.</noscript>
+  </body>
+</html>

@@ -1,0 +1,40 @@
+# LiveKit server config for Vaenue - lean single-node setup on rtc.vaenue.org
+# Mounted at /etc/livekit.yaml by docs/livekit/docker-compose.yml
+port: 7880                      # HTTP + WebSocket signalling (Coolify proxies https://rtc.vaenue.org → here)
+bind_addresses: [""]           # all interfaces inside the container
+log_level: info
+
+rtc:
+  tcp_port: 7881                # ICE over TCP fallback (open on the host firewall)
+  port_range_start: 50000       # ICE over UDP (open 50000-60000/udp on the host firewall)
+  port_range_end: 60000
+  use_external_ip: false         # STUN self-check fails behind Docker/firewalls; we pin node_ip instead
+  node_ip: 62.169.23.173         # your server public IPv4
+  # Lean: no simulcast layers beyond what clients send; congestion control on.
+  congestion_control:
+    enabled: true
+    allow_pause: true
+
+# Keys are NOT stored here: docker-compose.yml passes LIVEKIT_KEYS="<key>: <secret>" from Coolify env,
+# the same LIVEKIT_API_KEY / LIVEKIT_API_SECRET you give vaenue.
+
+room:
+  empty_timeout: 300            # close empty rooms after 5 min (saves RAM)
+  departure_timeout: 20
+  max_participants: 0           # 0 = unlimited; set e.g. 100 to cap load
+  auto_create: true
+
+# Built-in TURN - needed for people behind strict NAT/corporate Wi-Fi.
+# Uses ONLY rtc.vaenue.org and its certificate.
+turn:
+  enabled: true
+  domain: rtc.vaenue.org
+  udp_port: 3478                # TURN/UDP on the host - always works, no certificate needed
+  # TURN/TLS (optional, guide §5): Coolify's Traefik terminates TLS for rtc.vaenue.org on :5349
+  # and forwards plain TCP to tls_port below - same domain, same Let's Encrypt cert.
+  # tls_port: 5350
+  # external_tls: true
+  relay_range_start: 30000
+  relay_range_end: 30100
+
+# Webhooks are not needed by vaenue. Redis is not needed for a single node.
