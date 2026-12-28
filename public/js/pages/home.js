@@ -70,7 +70,7 @@ export async function mount(view) {
       h('ol', { class: 'vp-steps' },
         step(1, 'Audio room', 'The default. Great on weak networks and small phones.'),
         step(2, 'Audio + video', 'Camera stays off until someone turns it on.'),
-        step(3, 'Metered fairly', 'Audio minutes are included on Free. Video, recording and AI draw from clear monthly allowances.')))));
+        step(3, 'Metered fairly', 'Audio minutes are included on Free. Video, recording and AI draw from clear monthly allowances.'))));
 
   const orgs = h('section', { class: 'vp-sec' },
     h('div', { class: 'vp-wrap' },
