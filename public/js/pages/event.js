@@ -8,7 +8,7 @@ import { loadMoney, fmtMoney, checkoutSheet } from '../money.js';
 import { openBuySheet, priceLabel } from '../material-sale.js';
 import { openGiftSheet } from '../gift.js';
 
-export const roomPath = (code) => '/' + String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export const roomPath = (code) => '/join/' + String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** Colourful, owner-themed QR with the Vaenue mark. SVG from the server; PNG rasterised client-side. */
 async function svgToPng(svgUrl, name, scale = 3) {

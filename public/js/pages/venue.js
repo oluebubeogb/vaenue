@@ -1,11 +1,12 @@
-// Permanent venues: /venues (my venues) and /v/{slug} (a venue's door).
+// Permanent venues: /venues (my venues) and /{slug} (a venue's door).
 import { icon } from '../icons.js';
 import { h, api, toast, toastErr, timeAgo, copy, promptDlg, sheet } from '../ui.js';
 import { state, requireLogin, navigate } from '../app.js';
 import { empty, verifiedDot } from '../components.js';
 
 const fmtCode = (c) => String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-const vlink = (slug) => `${location.origin}/v/${slug}`;
+const vlink = (slug) => `${location.origin}/${slug}`;
+const permOf = (v) => v.permanentSlug || v.permanent_slug || v.slug;
 let timer = null;
 
 /** Pick a themed icon from the venue name so lists aren’t all the same door. */
@@ -54,8 +55,8 @@ function venueDlg({ title, plan, name = '', withName = true, slugRequired = fals
     const paint = () => {
       const base = slugBase(slugIn.value); if (slugIn.value !== base) slugIn.value = base;
       const p = previewSlug(base, plan);
-      prev.replaceChildren(base ? h('span', null, `${location.host}/v/`, h('strong', null, p.slug), p.err ? h('span', { style: { color: 'var(--danger, #e11d48)', marginLeft: '8px' } }, p.err) : null)
-        : h('span', null, slugRequired ? 'Type your custom link' : 'Leave blank for a random link like /v/ydtd89r'));
+      prev.replaceChildren(base ? h('span', null, `${location.host}/`, h('strong', null, p.slug), p.err ? h('span', { style: { color: 'var(--danger, #e11d48)', marginLeft: '8px' } }, p.err) : null)
+        : h('span', null, slugRequired ? 'Type your custom link' : 'Leave blank for a random link like /ydtd89r'));
       return p;
     };
     slugIn.addEventListener('input', paint);
@@ -86,7 +87,7 @@ export function unmount() { clearTimeout(timer); }
 function open(v, activityName) {
   const name = (activityName && String(activityName).trim()) || v.name;
   sessionStorage.setItem('venue.intent', JSON.stringify({ create: true, venue: v.slug, name, waitingRoom: true, code: v.code }));
-  navigate('/' + fmtCode(v.code));
+  navigate('/join/' + fmtCode(v.code));
 }
 
 async function list(view) {
@@ -107,14 +108,14 @@ async function list(view) {
       venues.length ? h('div', { class: 'col', style: { gap: '8px' } }, ...venues.map((v) => h('div', { class: 'card pad row wrap venue-row', style: { gap: '10px' } },
         venueMark(v.name, 20),
         h('div', { class: 'grow' }, h('div', null, h('strong', null, v.name), v.live ? h('span', { class: 'chip tiny', style: { marginLeft: '6px' } }, '● Open') : null, v.archived ? h('a', { class: 'chip tiny', href: '/upgrade', 'data-link': '', style: { marginLeft: '6px' } }, 'Archived · upgrade to reopen') : null),
-          h('div', { class: 'tiny muted' }, `/v/${v.slug} · ${v.meetings || 0} meetings${v.lastHeld ? ' · last ' + timeAgo(v.lastHeld) : ''}`)),
-        h('button', { class: 'btn sm ghost', 'data-tip': 'Copy link', html: icon('link', { size: 15 }), onclick: () => copy(vlink(v.slug), 'Venue link copied') }),
-        h('a', { class: 'btn sm', href: `/v/${v.slug}`, 'data-link': '' }, 'Manage'),
+          h('div', { class: 'tiny muted' }, `/${permOf(v)} · ${v.meetings || 0} meetings${v.lastHeld ? ' · last ' + timeAgo(v.lastHeld) : ''}`)),
+        h('button', { class: 'btn sm ghost', 'data-tip': 'Copy link', html: icon('link', { size: 15 }), onclick: () => copy(vlink(permOf(v)), 'Venue link copied') }),
+        h('a', { class: 'btn sm', href: `/${encodeURIComponent(permOf(v))}`, 'data-link': '' }, 'Manage'),
         h('button', { class: 'btn sm primary', onclick: () => {
-          if (v.live) return navigate('/' + fmtCode(v.code));
-          navigate(`/v/${v.slug}`); // open from venue page so activity name can be set
+          if (v.live) return navigate('/join/' + fmtCode(v.code));
+          navigate(`/${encodeURIComponent(permOf(v))}`); // open from venue page so activity name can be set
         } }, v.live ? 'Rejoin' : 'Open')))) :
-        empty('door', 'No venues yet', 'Create one to get a short link like /v/ydtd89r that you can reuse forever.'));
+        empty('door', 'No venues yet', 'Create one to get a short link like /ydtd89r that you can reuse forever.'));
   };
   paint();
 }
@@ -124,20 +125,19 @@ async function door(view, slug) {
   try { v = await api(`/api/venues/${encodeURIComponent(slug)}`); }
   catch (e) {
     const c = e.status === 404 ? await api('/api/venues/claimable/' + encodeURIComponent(slug)).catch(() => null) : null;
-    if (c && c.claimable) view.append(empty('link', `vaenue.org/v/${c.slug} is available`, `This ${c.slug.length}-character link isn't in use. Get it for one of your venues with a paid plan.`, h('a', { class: 'btn primary', href: state.user ? '/billing' : '/upgrade', 'data-link': '' }, 'Get this link')));
+    if (c && c.claimable) view.append(empty('link', `vaenue.org/${c.slug} is available`, `This ${c.slug.length}-character link isn't in use. Get it for one of your venues with a paid plan.`, h('a', { class: 'btn primary', href: state.user ? '/billing' : '/upgrade', 'data-link': '' }, 'Get this link')));
     else view.append(empty('door', 'Venue not found', 'Check the link and try again.', h('a', { class: 'btn', href: '/', 'data-link': '' }, 'Home')));
     return;
   }
-  // Bare /{slug} only opens auto (7-char) or free *-venue links; premium custom venues live under /v/ only.
-  if (!location.pathname.startsWith('/v/') && v.isCustom && !/-venue$/.test(v.slug)) { view.append(empty('door', 'Venue not found', 'Check the link and try again.', h('a', { class: 'btn', href: '/', 'data-link': '' }, 'Home'))); return; }
-  if (location.pathname !== `/v/${v.slug}`) history.replaceState({}, '', `/v/${v.slug}`);
+  const perm = permOf(v);
+  if (location.pathname !== `/${perm}`) history.replaceState({}, '', `/${perm}`);
   document.title = `${v.name} · Vaenue`;
   const wrap = h('div', { class: 'page narrow col venue-door', style: { gap: '14px' } });
   view.append(wrap);
   if (v.isOwner) return ownerView(wrap, v);
   const poll = async () => {
     try { v = await api(`/api/venues/${encodeURIComponent(slug)}`); } catch { /* keep waiting */ }
-    if (v.live && (v.live.open || v.live.hostIn)) { toast('Entering ' + v.name + '…'); navigate('/' + fmtCode(v.code), { replace: true }); return; }
+    if (v.live && (v.live.open || v.live.hostIn)) { toast('Entering ' + v.name + '…'); navigate('/join/' + fmtCode(v.code), { replace: true }); return; }
     timer = setTimeout(poll, 3000);
   };
   const adminsBox = h('div', { class: 'col', style: { gap: '.5rem' } });
@@ -184,7 +184,7 @@ async function door(view, slug) {
     h('p', { class: 'muted' }, 'This venue isn’t open yet - wait a little. You’ll go in to the waiting room as soon as the host arrives.'),
     h('div', { class: 'dots-loader' }, h('i'), h('i'), h('i')),
     h('a', { class: 'btn ghost', href: '/', 'data-link': '' }, 'Leave')));
-  if (v.live && (v.live.open || v.live.hostIn)) navigate('/' + fmtCode(v.code), { replace: true }); else timer = setTimeout(poll, 3000);
+  if (v.live && (v.live.open || v.live.hostIn)) navigate('/join/' + fmtCode(v.code), { replace: true }); else timer = setTimeout(poll, 3000);
 }
 
 async function ownerView(wrap, v) {
@@ -247,22 +247,22 @@ async function ownerView(wrap, v) {
         h('h1', { style: { margin: 0 } }, v.name),
         verifiedDot(v.verified, { title: 'Verified host' })),
       h('div', { class: 'row', style: { gap: '6px' } },
-        h('button', { class: 'btn sm ghost', html: icon('link', { size: 15 }) + 'Copy link', onclick: () => copy(vlink(v.slug), 'Venue link copied') }),
+        h('button', { class: 'btn sm ghost', html: icon('link', { size: 15 }) + 'Copy link', onclick: () => copy(vlink(permOf(v)), 'Venue link copied') }),
         h('button', { class: 'btn sm ghost', html: icon('pencil', { size: 15 }) + 'Rename', onclick: async () => {
           const n = await promptDlg('Rename venue', { value: v.name, ok: 'Save' });
           if (!n) return;
-          try { await api(`/api/venues/${v.slug}`, { method: 'PATCH', body: { name: n } }); toast('Renamed'); navigate(`/v/${v.slug}`, { replace: true }); } catch (e) { toastErr(e); }
+          try { await api(`/api/venues/${v.slug}`, { method: 'PATCH', body: { name: n } }); toast('Renamed'); navigate(`/${encodeURIComponent(permOf(v))}`, { replace: true }); } catch (e) { toastErr(e); }
         } }),
         h('button', { class: 'btn sm ghost', html: icon('link', { size: 15 }) + 'Custom URL', onclick: async () => {
           const r = await venueDlg({ title: 'Custom venue URL', plan: rightsKey(v.plan || myPlan(), v.slugTier), withName: false, slugRequired: true, ok: 'Save link' });
           if (!r || !r.customSlug) return;
-          try { const nv = await api(`/api/venues/${v.slug}`, { method: 'PATCH', body: { customSlug: r.customSlug } }); toast('Link updated'); navigate(`/v/${nv.slug}`, { replace: true }); } catch (e) { toastErr(e); }
+          try { const nv = await api(`/api/venues/${v.slug}`, { method: 'PATCH', body: { customSlug: r.customSlug } }); toast('Link updated'); navigate(`/${encodeURIComponent(permOf(nv))}`, { replace: true }); } catch (e) { toastErr(e); }
         } }))),
     brand && brand.about ? h('div', { class: 'card pad small', style: { whiteSpace: 'pre-line' } }, brand.about) : null,
     v.canManage ? h('p', { class: 'tiny muted' }, h('a', { href: '/host?tab=branding', 'data-link': '' }, 'Branding, analytics and more host tools →')) : null,
     planNote(rightsKey(v.plan || myPlan(), v.slugTier)),
     v.live
-      ? h('div', { class: 'card pad row wrap', style: { gap: '10px' } }, h('div', { class: 'grow' }, h('strong', null, 'Open now: '), v.live.meetingName || v.name), h('button', { class: 'btn primary', onclick: () => navigate('/' + fmtCode(v.code)) }, 'Rejoin'))
+      ? h('div', { class: 'card pad row wrap', style: { gap: '10px' } }, h('div', { class: 'grow' }, h('strong', null, 'Open now: '), v.live.meetingName || v.name), h('button', { class: 'btn primary', onclick: () => navigate('/join/' + fmtCode(v.code)) }, 'Rejoin'))
       : h('div', { class: 'card pad col', style: { gap: '10px' } },
           h('strong', null, 'Activity name'),
           h('div', { class: 'row wrap', style: { gap: '8px' } },

@@ -125,7 +125,7 @@ async function tick(now = new Date()) {
       const e = await ent(m.host_user_id);
       if (!e.features.reminders) continue;
       let inv = []; try { inv = JSON.parse(m.invitees || '[]'); } catch (_) {}
-      const msg = { kind: 'meeting', name: m.name, when: when(m.scheduled_start), link: new URL(`/${m.code}`, site).href, title: `${m.name} starts in ${label(lead)}`, intro: `${m.name} starts ${when(m.scheduled_start)}.`, button: 'Join meeting' };
+      const msg = { kind: 'meeting', name: m.name, when: when(m.scheduled_start), link: new URL(`/join/${m.code}`, site).href, title: `${m.name} starts in ${label(lead)}`, intro: `${m.name} starts ${when(m.scheduled_start)}.`, button: 'Join meeting' };
       const emails = [...new Set([m.email, ...inv].filter(Boolean).map((x) => String(x).toLowerCase()))];
       for (const em of emails) {
         const uid = em === String(m.email).toLowerCase() ? m.host_user_id : await userIdForEmail(em);

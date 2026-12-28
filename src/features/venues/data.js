@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const { q, one, many } = require('../../core/db');
 
-// ---------------------------------------------------------------- venues (permanent /v/{slug} rooms)
+// ---------------------------------------------------------------- venues (permanent /{slug} rooms)
 const SLUG_CH = 'abcdefghjkmnpqrstuvwxyz23456789';
 const randSlug = () => Array.from(crypto.randomBytes(7), (b) => SLUG_CH[b % SLUG_CH.length]).join('');
 const codes = require('../../lib/codes');
@@ -18,14 +18,14 @@ const httpErr = (status, message) => Object.assign(new Error(message), { status 
 /** Effective subscription plan (free | premium | organisation). */
 async function getUserPlan(userId) { return (await plans.entitlements(userId)).plan; }
 async function slugTaken(slug, exceptId) {
-  return !!(await one('SELECT 1 FROM venues WHERE (lower(slug)=lower($1) OR lower(reserved_slug)=lower($1)) AND id IS DISTINCT FROM $2 LIMIT 1', [slug, exceptId || null]));
+  return !!(await one('SELECT 1 FROM venues WHERE (lower(slug)=lower($1) OR lower(permanent_slug)=lower($1) OR lower(reserved_slug)=lower($1)) AND id IS DISTINCT FROM $2 LIMIT 1', [slug, exceptId || null]));
 }
 /** Validate a requested custom slug for this user's plan (and the venue's add-on); throws 400/409. */
 /** A venue's short-link tier: slug_addon, else the original slug_tier column. */
 const effectiveTier = (r) => (r && plans.SLUG_TIERS.includes(r.slug_addon) ? r.slug_addon : r && plans.SLUG_TIERS.includes(r.slug_tier) ? r.slug_tier : 'none');
 async function resolveCustomSlug(userId, input, opts = {}, exceptId, slugTier = 'none') {
   const { slug } = codes.customSlug(input, plans.slugRights(await getUserPlan(userId), slugTier), opts);
-  if (await slugTaken(slug, exceptId)) { const e = new Error(`/v/${slug} is taken - try another`); e.status = 409; throw e; }
+  if (await slugTaken(slug, exceptId)) { const e = new Error(`/${slug} is taken - try another`); e.status = 409; throw e; }
   return slug;
 }
 async function activeVenueCount(userId) {
@@ -59,14 +59,18 @@ async function myVenues(userId) {
       (SELECT MAX(h.created_at) FROM meeting_history h WHERE h.code=v.code) AS last_held
     FROM venues v WHERE owner_user_id=$1 ORDER BY created_at DESC`, [userId])).map(venueOut);
 }
-async function getVenueBySlug(slug) { return venueOut(await one('SELECT * FROM venues WHERE slug=lower($1)', [String(slug || '')])); }
+async function getVenueBySlug(slug) { return venueOut(await one('SELECT * FROM venues WHERE lower(permanent_slug)=lower($1) OR lower(slug)=lower($1) LIMIT 1', [String(slug || '')])); }
 async function getVenueById(id) { return venueOut(await one('SELECT * FROM venues WHERE id=$1', [id])); }
 async function getVenueByCode(code) { return venueOut(await one('SELECT * FROM venues WHERE lower(code)=lower($1)', [String(code || '')])); }
 async function setVenueSlug(id, userId, input, opts) {
-  const v = await one('SELECT slug_tier, slug_addon FROM venues WHERE id=$1 AND owner_user_id=$2', [id, userId]);
+  const v = await one('SELECT slug, permanent_slug, slug_tier, slug_addon FROM venues WHERE id=$1 AND owner_user_id=$2', [id, userId]);
   if (!v) return null;
   const slug = await resolveCustomSlug(userId, input, opts, id, effectiveTier(v));
-  return venueOut(await one('UPDATE venues SET slug=$3, is_custom=true, reserved_slug=NULL, link_parked_at=NULL, link_notice_days=NULL WHERE id=$1 AND owner_user_id=$2 RETURNING *', [id, userId, slug]));
+  const row = await one('UPDATE venues SET slug=$3, permanent_slug=$3, is_custom=true, reserved_slug=NULL, link_parked_at=NULL, link_notice_days=NULL WHERE id=$1 AND owner_user_id=$2 RETURNING *', [id, userId, slug]);
+  if (row && v.permanent_slug && v.permanent_slug !== slug) {
+    try { await require('../vaenue/slugs').tombstone(v.permanent_slug, id); } catch (_) {}
+  }
+  return venueOut(row);
 }
 
 // ---------------------------------------------------------------- plan changes (downgrade / re-upgrade)
@@ -130,7 +134,7 @@ async function markVenueOpen(code, historyId) {
   setImmediate(() => {
     getVenueByCode(code).then((v) => v && require('../messages/notify').notifyFollowersOfVenue(v, {
       text: `${v.name || 'A venue you follow'} just opened.`,
-      links: v.slug ? [{ label: 'Open venue', href: `/v/${v.slug}` }] : [],
+      links: (v.permanentSlug || v.slug) ? [{ label: 'Open venue', href: `/${v.permanentSlug || v.slug}` }] : [],
     })).catch((e) => console.warn('[venues] reach-out', e.message));
   });
 }

@@ -71,8 +71,8 @@ test('all routed pages fit across responsive breakpoints at default and largest 
       '/dashboard', '/a/' + 'a'.repeat(32), '/feed', '/messages', '/messages/1',
       '/u/' + username, '/me', '/wallet', '/upgrade', '/billing', '/host', '/replay/1',
       '/settings', '/books', '/bible', '/sessions', '/session/1', '/whiteboard', '/login', '/admin',
-      '/signup', '/forgot-password', '/reset-password', '/verify-email', '/venues', '/v/lagos-venue',
-      '/new', '/ABC-234',
+      '/signup', '/forgot-password', '/reset-password', '/verify-email', '/venues', '/lagos-venue',
+      '/new', '/join/y5yi87',
     ];
     const fails = [];
     for (const route of routes) {

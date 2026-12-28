@@ -1,5 +1,5 @@
 /**
- * Venues: permanent rooms at /v/{slug}, admins and audit log.
+ * Venues: permanent rooms at /{slug}, admins and audit log.
  * JSON API routes (see src/core/router.js for the route() contract).
  */
 module.exports = function routes(route, kit) {
@@ -89,7 +89,7 @@ module.exports = function routes(route, kit) {
     if (v.archived && !isOwner) throw httpError(404, 'Venue not found');
     const branding = require('../branding/service');
     const canManage = !!(u && await require('../orgs/service').canManageVenue(u.id, v));
-    return { slug: v.slug, name: v.name, code: v.code, isOwner, canManage, orgId: v.orgId, isCustom: v.isCustom, slugTier: v.slugTier, archived: v.archived, reservedSlug: isOwner ? v.reservedSlug : undefined, plan: isOwner ? await data.getUserPlan(u.id) : undefined, live: venueLive(v),
+    return { slug: v.slug, permanentSlug: v.permanentSlug || v.slug, name: v.name, code: v.code, isOwner, canManage, orgId: v.orgId, isCustom: v.isCustom, slugTier: v.slugTier, archived: v.archived, reservedSlug: isOwner ? v.reservedSlug : undefined, plan: isOwner ? await data.getUserPlan(u.id) : undefined, live: venueLive(v),
       brand: await branding.publicBranding(v), rawBrand: canManage ? v.brand : undefined, verified: await branding.isVerified(v.ownerUserId) };
   });
   route('PATCH', `/api/venues/${SLUG}`, async (ctx, [slug]) => {

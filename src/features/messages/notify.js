@@ -136,7 +136,7 @@ async function conversationIsNotify(c, bot) {
 function siteRoutes() {
   const { siteUrl } = require('../../config');
   const u = (p) => siteUrl(p) || p;
-  return `${u('/e/{slug}')} events, ${u('/messages')} inbox, ${u('/settings')}#email email and call prefs, ${u('/settings')}#notifications, ${u('/discover')}, ${u('/wallet')}, ${u('/dashboard')}, ${u('/v/{slug}')} venues, ${u('/books')} Bible and Qur’an. Always write these as full absolute URLs.`;
+  return `${u('/e/{slug}')} events, ${u('/messages')} inbox, ${u('/settings')}#email email and call prefs, ${u('/settings')}#notifications, ${u('/discover')}, ${u('/wallet')}, ${u('/dashboard')}, ${u('/{slug}')} venues, ${u('/books')} Bible and Qur’an. Always write these as full absolute URLs.`;
 }
 
 async function runNotifyModel(messages) {
@@ -359,8 +359,8 @@ async function notifyFollowersOfVenue(venue, { text, links } = {}) {
     await send(r.id, {
       text: text || `${venue.name || 'A venue you follow'} is live now.`,
       style: 'compact',
-      links: links || (venue.slug ? [{ label: 'Open venue', href: `/v/${venue.slug}` }] : []),
-      card: venue.slug ? { type: 'venue', title: venue.name || 'Venue', link: `/v/${venue.slug}` } : null,
+      links: links || (venue.slug ? [{ label: 'Open venue', href: `/${venue.permanentSlug || venue.permanent_slug || venue.slug}` }] : []),
+      card: venue.slug ? { type: 'venue', title: venue.name || 'Venue', link: `/${venue.permanentSlug || venue.permanent_slug || venue.slug}` } : null,
     });
     n++;
   }

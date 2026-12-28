@@ -1,5 +1,5 @@
 /**
- * Permanent venue slugs (vaenue.org/<slug>) and route compatibility.
+ * Permanent venue slugs (vaenue.org/<slug>).
  * - Unique in the database (unique index on lower(permanent_slug)).
  * - Allocated with a short numeric suffix when the requested slug is taken (festival-2563).
  * - Never changes when the venue display name changes.

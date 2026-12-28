@@ -32,7 +32,7 @@ function anchorMeetingToasts(header) {
 
 export function bindShell(s) { if (s) shell = { ...shell, ...s }; }
 export function getLive() { return live; }
-export function liveUrl(room) { return '/' + fmtCode((room && room.code) || (live && live.code) || ''); }
+export function liveUrl(room) { return '/join/' + fmtCode((room && room.code) || (live && live.code) || ''); }
 export function trackLiveMeeting(room) {
   if (live?.room === room) return;
   if (live?.room) {

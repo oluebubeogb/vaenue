@@ -131,7 +131,7 @@ const SECTIONS = {
       };
       [logo, cover, acc, acc2, about].forEach((x) => x.addEventListener('input', paint)); paint();
       const up = (target, label) => { const i = h('input', { type: 'file', accept: 'image/*', hidden: true }); i.onchange = async () => { try { const r = await uploadFile(i.files[0], { purpose: 'cover' }); target.value = r.url; paint(); toast('Uploaded', { icon: 'check' }); } catch (e) { toastErr(e); } }; return h('span', { class: 'ht-up' }, i, iconBtn('upload', `Upload ${label}`, { onClick: () => i.click() })); };
-      return panel({ icon: 'palette', title: v.name, desc: `vaenue.org/v/${v.slug}`, actions: iconBtn('eye', 'View venue', { href: '/v/' + v.slug }) },
+      return panel({ icon: 'palette', title: v.name, desc: `vaenue.org/${v.permanentSlug || v.slug}`, actions: iconBtn('eye', 'View venue', { href: '/' + (v.permanentSlug || v.slug) }) },
         h('div', { class: 'ht-brand' },
           h('div', { class: 'ht-form' },
             field('Logo', h('div', { class: 'ht-inline' }, logo, up(logo, 'logo'))),
@@ -279,7 +279,7 @@ const SECTIONS = {
           p['members.invite'] ? h('div', { class: 'ht-inline ht-invite' }, email, p['members.admin'] ? role : null, actionBtn('Send invite', async () => { await api(`/api/orgs/${o.id}/invites`, { method: 'POST', body: { email: email.value, role: role.value } }); toast('Invite sent', { icon: 'check' }); show('org'); }, { primary: true, ic: 'send' })) : null),
         h('div', { class: 'ht-grid2' },
           panel({ icon: 'home', title: 'Venues' },
-            table([{ label: 'Venue' }, { label: 'Link' }, { label: '', cls: 'ht-act' }], d.venues.map((v) => [h('span', { class: 'ht-strong' }, v.name), h('code', { class: 'tiny' }, '/v/' + v.slug), h('span', { class: 'ht-row-actions' }, v.archived ? pill('Archived', 'muted') : null, iconBtn('eye', `Open ${v.name}`, { href: '/v/' + v.slug }))]),
+            table([{ label: 'Venue' }, { label: 'Link' }, { label: '', cls: 'ht-act' }], d.venues.map((v) => [h('span', { class: 'ht-strong' }, v.name), h('code', { class: 'tiny' }, '/' + (v.permanentSlug || v.slug)), h('span', { class: 'ht-row-actions' }, v.archived ? pill('Archived', 'muted') : null, iconBtn('eye', `Open ${v.name}`, { href: '/' + (v.permanentSlug || v.slug) }))]),
               { empty: empty('home', 'No venues yet', 'Venues you add here belong to the organisation.') }),
             p['venue.create'] ? h('div', { class: 'ht-inline' }, venueName, actionBtn('Add venue', async () => { await api(`/api/orgs/${o.id}/venues`, { method: 'POST', body: { name: venueName.value } }); show('org'); }, { ic: 'plus' })) : null),
           panel({ icon: 'bookOpen', title: 'Shared library' },

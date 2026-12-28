@@ -176,7 +176,7 @@ const ROUTES = [
   [/^\/domains\/?$/, () => import('./pages/domains.js')],
   [/^\/usage\/?$/, () => import('./pages/usage.js')],
   [/^\/pricing\/?$/, () => import('./pages/upgrade.js')],
-  // Instant meetings: /join/:code (old /<code> links still open in the room route below)
+  // Instant meetings: /join/:code only.
   [/^\/join\/([A-Za-z0-9-]{3,16})\/?$/, () => import('./room/room.js'), 'code'],
   [/^\/supports\/?$/, () => import('./pages/supports.js')],
   [/^\/signup\/?$/, () => import('./pages/login.js'), { mode: 'signup' }],
@@ -184,12 +184,9 @@ const ROUTES = [
   [/^\/reset-password\/?$/, () => import('./pages/reset.js')],
   [/^\/verify-email\/?$/, () => import('./pages/verify.js')],
   [/^\/venues\/?$/, () => import('./pages/venue.js'), { list: true }],
-  [/^\/v\/([A-Za-z0-9]{3,16}(?:-venue)?)\/?$/, () => import('./pages/venue.js'), 'slug'],
-  [/^\/(?=[A-Za-z]*\d)(?=\d*[A-Za-z])([A-Za-z0-9]{7})\/?$/, () => import('./pages/venue.js'), 'slug'],
-  [/^\/([A-Za-z0-9]{5,16}-venue)\/?$/, () => import('./pages/venue.js'), 'slug'],
   [/^\/new\/?$/, () => import('./room/room.js'), { code: null, instant: true }],
-  // Meeting rooms: /y5yi87 (also /r/…, /j/…, and legacy /ABC-234 pastes)
-  [/^\/(?:r\/|j\/)?([A-Za-z0-9]{3}-?[A-Za-z0-9]{3})\/?$/, () => import('./room/room.js'), 'code'],
+  // Permanent venues: /<slug>. The server renders the page on first load; this route handles in-app navigation.
+  [/^\/([A-Za-z0-9][A-Za-z0-9-]{1,39})\/?$/, () => import('./pages/venue.js'), 'slug'],
 ];
 // Pages with a "Promoted" sidebar (wide) / inline card (phones). Discover and Feed place their own inline card.
 const RAILS = [[/^\/discover\/?$/, 'discover', false], [/^\/venues\/?$/, 'venues'], [/^\/(?:books|bible)\/?$/, 'books']];
@@ -247,17 +244,15 @@ const PAGE_TITLES = [
   [/^\/reset-password\/?$/, 'Reset password'],
   [/^\/verify-email\/?$/, 'Verify email'],
   [/^\/venues\/?$/, 'Venues'],
-  [/^\/[A-Za-z][A-Za-z0-9]{7}\/?$/, 'Venue'],
-  [/^\/[A-Za-z0-9]{5,16}-venue\/?$/, 'Venue'],
   [/^\/new\/?$/, 'Instant meeting'],
   [/^\/admin\/?$/, 'Admin'],
 ];
 export function titleForPath(path) {
   const p = path || '/';
   for (const [re, title] of PAGE_TITLES) if (re.test(p)) return title;
-  // Six-character meeting codes. Named routes above win, since /market and /create
-  // also match the 6-character pattern but are reserved pages, not rooms.
-  if (/^\/(?:r\/|j\/)?[A-Za-z0-9]{3}-?[A-Za-z0-9]{3}\/?$/.test(p)) return 'Vaenue';
+  // Instant rooms open only at /join/:code. Named routes above win.
+  if (/^\/join\/[A-Za-z0-9-]{3,16}\/?$/.test(p)) return 'Vaenue';
+  if (/^\/[A-Za-z0-9][A-Za-z0-9-]{1,39}\/?$/.test(p)) return 'Venue';
   return 'Vaenue';
 }
 async function route() {
@@ -515,7 +510,7 @@ export function globalBarContext(pinnedOverride) {
     dynamic: (q) => {
       const out = [];
       const c = /\d/.test(q) ? parseCode(q) : null;
-      if (c) out.push({ id: 'dyn-join', label: `Join ${c}`, icon: 'login', group: 'people', run: () => navigate(`/${c}`) });
+      if (c) out.push({ id: 'dyn-join', label: `Join ${c}`, icon: 'login', group: 'people', run: () => navigate(`/join/${c}`) });
       // Qur'an: "quran"/"q"/"surah …", Arabic, "2:255" or "Kahf 10" lead; a bare name ("kahf") is offered after Search.
       const surahs = surahCommands(q, loadSurahs(refreshBar), navigate);
       const quranFirst = surahs.length && (looksLikeQuran(q) || (surahs.length === 1 && /\d/.test(q)));
@@ -538,7 +533,7 @@ function registerGlobal() {
   GLOBAL = [
     { id: 'create', label: 'Create event', short: 'Create', icon: 'plus', group: 'engage', keywords: ['go live', 'host', 'new meeting', 'schedule', 'start'], run: go('/create') },
     { id: 'instant', label: 'Start instant meeting', short: 'Instant', icon: 'zap', group: 'media', keywords: ['meet now', 'quick call', 'new room'], run: () => openInstantOverlay() },
-    { id: 'venues', label: 'Venues - permanent links', short: 'Venue', icon: 'door', group: 'media', keywords: ['venue', 'permanent room', 'personal room', 'short link', '/v/'], run: go('/venues') },
+    { id: 'venues', label: 'Venues - permanent links', short: 'Venue', icon: 'door', group: 'media', keywords: ['venue', 'permanent room', 'personal room', 'short link', 'vaenue.org/'], run: go('/venues') },
     { id: 'join', label: 'Join with code', short: 'Join', icon: 'login', group: 'people', keywords: ['enter code', 'meeting code', 'room'], run: () => joinPrompt() },
     { id: 'discover', label: 'Discover events', short: 'Discover', icon: 'compass', group: 'nav', keywords: ['browse', 'explore'], run: go('/discover') },
     { id: 'live', label: 'Live now', icon: 'radio', group: 'engage', keywords: ['happening', 'streaming', 'on air'], run: go('/discover?status=live') },
@@ -589,7 +584,7 @@ function registerGlobal() {
 export function joinPrompt() {
   const s = sheet({ title: 'Join a room', icon: 'login', group: 'people' });
   const inp = h('input', { class: 'input code-big', placeholder: 'y5yi87', maxlength: 8, autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false', style: { textAlign: 'center' } });
-  const go = () => { const c = parseCode(inp.value); if (!c) return toast('Codes look like y5yi87', { icon: 'info' }); s.close(); navigate(`/${c}`); };
+  const go = () => { const c = parseCode(inp.value); if (!c) return toast('Codes look like y5yi87', { icon: 'info' }); s.close(); navigate(`/join/${c}`); };
   inp.addEventListener('keydown', (e) => e.key === 'Enter' && go());
   s.body.append(h('p', { class: 'muted small', style: { marginBottom: '.8rem' } }, 'Enter the 6-character room code (letters and numbers, any case).'), inp, h('button', { class: 'btn primary block', style: { marginTop: '1rem' }, onclick: go }, 'Continue'));
 }

@@ -2492,7 +2492,7 @@ export async function mount(view, params) {
     const attempt = async (extra = {}) => {
       const r = await api('/api/create', { method: 'POST', body: { ...body, ...extra } });
       if (r.participantId) saveRoomSeat(r.code, { participantId: r.participantId, wsCredential: r.wsCredential, name: body.participantName });
-      if (r.code) navigate(`/${r.code}`);
+      if (r.code) navigate(`/join/${r.code}`);
       return r;
     };
     try {

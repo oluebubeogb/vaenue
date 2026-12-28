@@ -64,8 +64,8 @@ from PostgreSQL trigram search. Schema changes need migrations in both
 
 The transformation blueprint is partly implemented on top of this baseline:
 
-- **Permanent venue links**: every venue gets a unique `vaenue.org/<slug>` address (numeric suffix on collision, reserved system routes blocked, tombstones on delete). Old `/v/<slug>` links keep working.
-- **Instant meetings**: audio-first by default at `/join/:code`; audio + video is optional and the camera starts off.
+- **Permanent venue links**: every venue gets a unique `vaenue.org/<slug>` address (numeric suffix on collision, reserved system routes blocked, tombstones on delete). Venue pages live only at `/<slug>`.
+- **Instant meetings**: audio-first by default at `/join/:code` only; audio + video is optional and the camera starts off.
 - **Runtime feature switches**: `/admin/features` controls capabilities at global, product, plan, account, venue and user scope. Changes are enforced on HTTP APIs and media grants, and audited.
 - **Usage metering**: `/usage` shows audio, video, screen, recording, storage, transcription and AI use against monthly plan allowances. Usage events are idempotent.
 - **Custom domains**: `/domains` connects a customer-owned domain as an alias of an existing venue with a DNS TXT challenge. The permanent vaenue.org address always keeps working.

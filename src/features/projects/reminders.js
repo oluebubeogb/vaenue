@@ -75,7 +75,7 @@ async function tick(now = new Date(), counts = { sent: 0, skipped: 0, failed: 0 
     const lead = reminders.dueLead(new Date(row.scheduled_start).getTime(), now.getTime(), leadList);
     if (!lead) continue;
     const people = await membersOf(row.project_id);
-    const link = new URL(`/${row.code}`, site).href;
+    const link = new URL(`/join/${row.code}`, site).href;
     const msg = {
       kind: 'meeting', name: row.name, when: when(row.scheduled_start), link,
       title: `${row.name} starts in ${label(lead)}`,

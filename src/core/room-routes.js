@@ -435,7 +435,7 @@ module.exports = async function handle(req, res, parsed) {
         raisedHands: [],
         security: getSecurityState(meeting),
         inviteToken,
-        inviteLink: `/${code}?key=${inviteToken}`,
+        inviteLink: `/join/${code}?key=${inviteToken}`,
         permissions: resolvePermissions(meeting, host),
         content: null,
         stage: stage.state(meeting),
@@ -842,7 +842,7 @@ module.exports = async function handle(req, res, parsed) {
       meeting.inviteToken = generateInviteToken();
       return sendJSON(res, 200, {
         inviteToken: meeting.inviteToken,
-        inviteLink: `/${code}?key=${meeting.inviteToken}`,
+        inviteLink: `/join/${code}?key=${meeting.inviteToken}`,
       });
     } catch (e) {
       return sendJSON(res, e.status || 400, { error: publicErr(e, 'Bad request') });

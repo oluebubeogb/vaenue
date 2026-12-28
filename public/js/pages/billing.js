@@ -140,13 +140,13 @@ export async function mount(view) {
     const owned = venues.filter((v) => !v.archived);
     if (!owned.length) { toast('Create a venue first', { icon: 'info' }); return; }
     let venue = preVenue || owned.find((v) => v.slugTier !== 'slug3') || owned[0]; let tier = preTier || (venue.slugTier === 'slug4' ? 'slug3' : 'slug4');
-    const vsel = h('select', { class: 'input', 'aria-label': 'Venue' }, ...owned.map((v) => h('option', { value: v.slug, selected: v.slug === venue.slug, disabled: v.slugTier === 'slug3' }, `${v.name} · /v/${v.slug}${v.slugTier === 'slug3' ? ' (has a 3-character link)' : ''}`)));
+    const vsel = h('select', { class: 'input', 'aria-label': 'Venue' }, ...owned.map((v) => h('option', { value: v.slug, selected: v.slug === venue.slug, disabled: v.slugTier === 'slug3' }, `${v.name} · /${v.permanentSlug || v.slug}${v.slugTier === 'slug3' ? ' (has a 3-character link)' : ''}`)));
     const tiles = h('div', { class: 'bl-tiers', role: 'radiogroup', 'aria-label': 'Link length' });
     const go = h('button', { class: 'btn primary', type: 'button', html: icon('lock', { size: 16 }) + '<span>Continue</span>' });
     const paint = () => {
       tiles.replaceChildren(...['slug4', 'slug3'].map((tt) => { const has = (venue.slugTier === 'slug4' && tt === 'slug4') || venue.slugTier === 'slug3';
         return h('button', { type: 'button', role: 'radio', 'aria-checked': String(tier === tt), disabled: has, class: 'pr-addon-tile bl-tier' + (tier === tt ? ' on' : ''), onclick: () => { tier = tt; paint(); } },
-          h('span', { class: 'pr-addon-len' }, tt === 'slug4' ? '4-character' : '3-character'), h('code', { class: 'pr-addon-url' }, 'vaenue.org/v/', h('b', null, tt === 'slug4' ? 'abcd' : 'abc')),
+          h('span', { class: 'pr-addon-len' }, tt === 'slug4' ? '4-character' : '3-character'), h('code', { class: 'pr-addon-url' }, 'vaenue.org/', h('b', null, tt === 'slug4' ? 'abcd' : 'abc')),
           h('strong', { class: 'pr-addon-price' }, money(t.slugAddons[tt])), h('span', { class: 'pr-addon-once' }, has ? 'already yours' : 'one-off')); }));
       go.disabled = !me.purchasesEnabled || (venue.slugTier === 'slug3') || (venue.slugTier === 'slug4' && tier === 'slug4');
     };
@@ -164,8 +164,8 @@ export async function mount(view) {
     const rows = venues.map((v) => {
       const st = v.archived ? pill('Archived', 'muted', 'archive') : v.reservedSlug && v.linkReleaseAt ? pill(`Parked until ${dayFmt(v.linkReleaseAt)}`, 'wait', 'clock') : pill('Active', 'ok', 'checkCircle');
       const up = !v.archived && paid && v.slugTier !== 'slug3' ? h('button', { class: 'btn sm', type: 'button', onclick: () => buyFlow(me, t, venues, v, v.slugTier === 'slug4' ? 'slug3' : 'slug4') }, v.slugTier === 'slug4' ? 'Get 3-character' : 'Get shorter') : null;
-      return [h('span', { class: 'ht-strong' }, v.name), h('span', null, h('code', { class: 'small' }, '/v/' + v.slug), v.reservedSlug ? h('span', { class: 'tiny muted bl-what' }, `Reserved: /v/${v.reservedSlug}`) : null), pill(TIER[v.slugTier] || v.slugTier, v.slugTier === 'none' ? 'muted' : 'accent'), st,
-        h('span', { class: 'ht-row-actions' }, up, iconBtn('eye', `Open ${v.name}`, { href: '/v/' + v.slug }))];
+      return [h('span', { class: 'ht-strong' }, v.name), h('span', null, h('code', { class: 'small' }, '/' + (v.permanentSlug || v.slug)), v.reservedSlug ? h('span', { class: 'tiny muted bl-what' }, `Reserved: /${v.reservedSlug}`) : null), pill(TIER[v.slugTier] || v.slugTier, v.slugTier === 'none' ? 'muted' : 'accent'), st,
+        h('span', { class: 'ht-row-actions' }, up, iconBtn('eye', `Open ${v.name}`, { href: '/' + (v.permanentSlug || v.slug) }))];
     });
     return h('section', { class: 'bl-links', id: 'short-links' }, card,
       panel({ icon: 'link', title: 'Your venue links', desc: venues.some((v) => v.reservedSlug) ? 'Parked links are released after the date shown unless your plan is active again.' : null },

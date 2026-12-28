@@ -18,7 +18,7 @@ function liveActions(s, view) {
     } catch (e) { toastErr(e); }
   };
   return h('div', { class: 'ev-actionbar sess-live-actions', 'data-group': 'session' },
-    h('a', { class: 'btn ev-act', href: `/${String(s.code).toLowerCase()}?rejoin=1`, 'data-link': '', 'data-tip': 'Rejoin', 'aria-label': 'Rejoin', html: icon('login', { size: 18 }) + '<span class="ev-act-lbl">Rejoin</span>' }),
+    h('a', { class: 'btn ev-act', href: `/join/${String(s.code).toLowerCase()}?rejoin=1`, 'data-link': '', 'data-tip': 'Rejoin', 'aria-label': 'Rejoin', html: icon('login', { size: 18 }) + '<span class="ev-act-lbl">Rejoin</span>' }),
     endBtn);
 }
 

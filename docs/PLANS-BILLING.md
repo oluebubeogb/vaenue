@@ -30,7 +30,7 @@ charged to the saved card. Enterprise is talk-to-sales (`/upgrade`).
 | Uploads | 250 MB | 2 GB | 5 GB | 10 GB | Custom |
 | Monthly / annual | – | ₦15,000 / ₦150,000 | ₦35,000 / ₦350,000 | ₦75,000 / ₦750,000 | Talk to sales |
 
-Links: Free gets `/v/name-venue`; paid plans get `/v/name` (5+ characters). Shorter links are one-off add-ons
+Links: Free gets `vaenue.org/name-venue`; paid plans get `vaenue.org/name` (5+ characters). Shorter links are one-off add-ons
 per venue on a paid plan: `slug4` (4 characters, ₦10,000) and `slug3` (3 characters, ₦25,000; also allows 4).
 Links are never shorter than 3 characters. A short link is kept while the owner's plan is active and
 **released 60 days after it lapses** (see *Short-link release* below).
@@ -96,7 +96,7 @@ worker's sweep (same interval as renewals, `billing/shortlinks.js`):
 - emails the owner 14 and 3 days before release (`link_notice_days` records the last notice, so each goes once);
 - on day 60 releases the link: `reserved_slug` cleared, the add-on ends (`slug_addon='none'`), a
   `short_link_released` row goes to `plan_audit`, and the owner gets a release email;
-- the old `/v/<slug>` URL shows "this link is available" (`GET /api/venues/claimable/:slug`) and anyone on a
+- the old `/<slug>` URL shows "this link is available" (`GET /api/venues/claimable/:slug`) and anyone on a
   paid plan can buy it.
 
 Every step is a conditional `UPDATE … RETURNING`, so running the sweep on several replicas, or twice, sends

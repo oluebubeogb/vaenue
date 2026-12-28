@@ -270,7 +270,7 @@ function shapeOpen(h) {
     onServer,
     startedAt,
     durationMs: Math.max(0, Date.now() - new Date(startedAt).getTime()),
-    link: '/' + String(h.code).toLowerCase(),
+    link: '/join/' + String(h.code).toLowerCase(),
     warning: publicWarning(h, meeting),
   };
 }

@@ -1202,7 +1202,7 @@ Object.assign(Room.prototype, {
     this.headEl.replaceChildren(
       h('div', { class: 'rh-info' },
       h('a', { class: 'rh-logo', href: '/', 'aria-label': 'Vaenue home', onclick: (e) => { e.preventDefault(); this.leave(); }, html: LOGO(26) }),
-      h('div', { class: 'rh-title' }, h('b', { class: 'ellipsis' }, this.roomName), h('div', { class: 'tiny muted row gap-xs' }, h('span', { class: 'rh-timer' }, tstr), '·', h('button', { class: 'linkish', type: 'button', 'data-tip': 'Copy room code', 'data-group': 'people', onclick: () => copy(location.origin + '/' + fmtCode(this.code)).then(() => toast('Link copied', { icon: 'link' })) }, fmtCode(this.code)))),
+      h('div', { class: 'rh-title' }, h('b', { class: 'ellipsis' }, this.roomName), h('div', { class: 'tiny muted row gap-xs' }, h('span', { class: 'rh-timer' }, tstr), '·', h('button', { class: 'linkish', type: 'button', 'data-tip': 'Copy room code', 'data-group': 'people', onclick: () => copy(location.origin + '/join/' + fmtCode(this.code)).then(() => toast('Link copied', { icon: 'link' })) }, fmtCode(this.code)))),
       h('span', { class: 'pill rec rh-rec', hidden: !this.anyoneRecording() }, h('i', { class: 'rec-dot' }), 'Recording'),
       h('span', { class: 'pill rh-call-muted', hidden: !this.callMuted }, 'Call muted'),
       h('span', { class: 'pill rh-lock', 'data-group': 'admin', hidden: true, html: icon('lock', { size: 13 }) })),
@@ -1267,7 +1267,7 @@ Object.assign(Room.prototype, {
     this.root.append(this.ringEl); navigator.vibrate && navigator.vibrate([200, 100, 200]);
   },
   invite() {
-    const link = location.origin + '/' + fmtCode(this.code) + (this.inviteKey && this.security.requireInviteKey ? '?key=' + this.inviteKey : '');
+    const link = location.origin + '/join/' + fmtCode(this.code) + (this.inviteKey && this.security.requireInviteKey ? '?key=' + this.inviteKey : '');
     const dark = document.documentElement.dataset.theme === 'dark';
     const qr = `/api/qr.svg?text=${encodeURIComponent(link)}&title=${encodeURIComponent(this.roomName)}&subtitle=${encodeURIComponent(fmtCode(this.code))}${dark ? '&dark=1' : ''}`;
     const s = sheet({ title: 'Invite people', icon: 'userPlus', group: 'people' });
@@ -1558,7 +1558,7 @@ Object.assign(Room.prototype, {
       { id: 'r-record', label: 'Record on this device', icon: 'record', group: 'media', keywords: 'record recording save video audio capture', run: tool('record') },
       { id: 'r-pip', label: 'Picture-in-Picture', short: 'PiP', icon: 'pip', group: 'media', kbd: 'O', keywords: 'pip float mini window popout', run: () => R.popOutMeeting() },
       { id: 'r-invite', label: 'Invite people / QR code', icon: 'qr', group: 'people', kbd: 'I', keywords: 'invite link share qr code add people', run: () => R.invite() },
-      { id: 'r-copy', label: 'Copy room link', icon: 'link', group: 'people', keywords: 'copy link url code', run: () => copy(location.origin + '/' + fmtCode(R.code)).then(() => toast('Link copied', { icon: 'link' })) },
+      { id: 'r-copy', label: 'Copy room link', icon: 'link', group: 'people', keywords: 'copy link url code', run: () => copy(location.origin + '/join/' + fmtCode(R.code)).then(() => toast('Link copied', { icon: 'link' })) },
       { id: 'r-bible', label: 'Bible', icon: 'bookOpen', group: 'faith', keywords: 'bible scripture verse kjv web passage sermon john psalm', run: tool('bible') },
       { id: 'r-quran', label: 'Qur’an', icon: 'book', group: 'faith', keywords: 'quran qur’an koran surah ayah islam scripture verse', run: tool('quran') },
       { id: 'r-poll', label: 'Create a poll', icon: 'poll', group: 'engage', keywords: 'poll vote survey', run: () => R.panel.open('engage', 'polls') },

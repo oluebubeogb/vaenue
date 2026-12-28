@@ -28,7 +28,7 @@ const creditsLine = (p) => {
   return `${n.toLocaleString()} credits each month`;
 };
 const core = (p) => [
-  `${p.venues} venue${p.venues === 1 ? '' : 's'}, ${p.id === 'free' ? '/v/name-venue links' : 'clean /v/name links'}`,
+  `${p.venues} venue${p.venues === 1 ? '' : 's'}, ${p.id === 'free' ? 'vaenue.org/name-venue links' : 'clean vaenue.org/name links'}`,
   `Up to ${p.audience.toLocaleString()} in stage events`,
   `Up to ${p.meeting} in meetings`,
   `${p.speakerSeats} speaker seats`,

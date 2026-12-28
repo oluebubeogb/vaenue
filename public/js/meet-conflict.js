@@ -39,7 +39,7 @@ export async function resolveMeetingConflict(err, { retry } = {}) {
   if (!active && !(err && err.status === 409)) throw err;
   const choice = await offerMeetingConflict({ message: err.message || data.error, activeMeeting: active });
   if (choice === 'rejoin' && active && (active.code || active.historyId)) {
-    if (active.code) navigate('/' + String(active.code).replace(/^\//, ''));
+    if (active.code) navigate('/join/' + String(active.code).replace(/^\//, ''));
     else navigate('/session/' + active.historyId);
     return { action: 'rejoin', active };
   }

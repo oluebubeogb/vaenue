@@ -161,7 +161,7 @@ function rail(u) {
     aside.append(h('section', { class: 'ev-card' },
       h('div', { class: 'ev-rail-head tiny faint' }, 'Venues they use'),
       h('div', { class: 'profile-rail-body' }, ...venues.map((v) =>
-        h('a', { class: 'profile-venue-row', href: `/v/${encodeURIComponent(v.slug)}`, 'data-link': '' },
+        h('a', { class: 'profile-venue-row', href: `/${encodeURIComponent(v.permanentSlug || v.slug)}`, 'data-link': '' },
           v.logoUrl ? h('img', { class: 'profile-venue-mark img', src: v.logoUrl, alt: '' })
             : h('div', { class: 'profile-venue-mark' }, initials(v.name)),
           h('div', { class: 'profile-venue-copy' }, h('strong', null, v.name), h('span', { class: 'muted' }, 'Hosted on Vaenue')),

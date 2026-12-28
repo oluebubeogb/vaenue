@@ -268,7 +268,7 @@ export async function mount(view, params) {
       canCall ? ib('phone', c.subtype === 'project' ? 'Group call' : 'Audio call', () => (EMB && EMB.onCall ? EMB.onCall() : call('audio'))) : null,
       canCall && c.type === 'dm' ? ib('video', 'Video call', () => call('video')) : null,
       c.canSend && c.editable ? ib('calendarPlus', 'Meet', (e) => meetMenu(e.currentTarget), 'msg-meet') : null,
-      c.type === 'meeting' && c.live && c.meetingCode ? h('a', { class: 'btn sm primary', href: `/${c.meetingCode}`, 'data-link': '' }, 'Rejoin') : null,
+      c.type === 'meeting' && c.live && c.meetingCode ? h('a', { class: 'btn sm primary', href: `/join/${c.meetingCode}`, 'data-link': '' }, 'Rejoin') : null,
       !EMB && c.subtype === 'project' && c.projectSlug ? ib('folder', 'Open project', () => navigate(`/p/${c.projectSlug}`), 'msg-open-project') : null,
       EMB ? ib('maximize', 'Open in Messages', () => navigate(`/messages/${c.id}`), 'msg-open-full') : null,
       ib('info', c.type === 'dm' ? 'Contact details' : 'Members', () => toggleSide(), 'msg-info-btn'),
@@ -686,7 +686,7 @@ export async function mount(view, params) {
     if (!vs.length) { add(s.body, h('p', { class: 'muted' }, 'You don’t have a venue yet. '), h('a', { class: 'btn', href: '/venues', 'data-link': '', onclick: () => s.close() }, 'Create a venue')); return; }
     add(s.body, h('div', { class: 'msg-pick' }, vs.map((v) => h('button', { class: 'msg-pick-row', type: 'button', onclick: async () => {
       try { const r = await api(`/api/messages/conversations/${S.conv.id}/cards`, { method: 'POST', body: { type: 'venue', venueId: v.id } }); s.close(); upsert(r.message, true); } catch (e) { toastErr(e); }
-    } }, I('door', 18), h('span', { class: 'grow ellipsis' }, v.name), h('span', { class: 'tiny muted' }, `/v/${v.slug}`)))));
+    } }, I('door', 18), h('span', { class: 'grow ellipsis' }, v.name), h('span', { class: 'tiny muted' }, `/${v.permanentSlug || v.slug}`)))));
   }
   async function patch(body, msg) {
     try { const r = await api(`/api/messages/conversations/${S.conv.id}`, { method: 'PATCH', body }); Object.assign(S.conv, body, r && r.conversation ? { starred: r.conversation.starred, followUp: r.conversation.followUp, closed: r.conversation.closed, snoozedUntil: r.conversation.snoozedUntil, labels: r.conversation.labels } : {}); if (msg) toast(msg, { icon: 'check' }); loadList(); refreshUnread(); } catch (e) { toastErr(e); }

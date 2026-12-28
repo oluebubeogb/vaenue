@@ -386,7 +386,7 @@ function userPlanCard() {
         const set = h('button', { class: 'btn sm', type: 'button', onclick: async () => {
           try { await api('/api/admin/billing/venues/' + v.id, { method: 'POST', body: { slugTier: tier.value, reason: reason.value } }); toast('Venue updated', { icon: 'check' }); open(id); } catch (e) { toastErr(e); }
         } }, 'Set tier');
-        return h('div', { class: 'row wrap admin-line' }, h('span', { class: 'grow small' }, `${v.name} · /v/${v.slug}${v.reservedSlug ? ` (reserved /v/${v.reservedSlug})` : ''}${v.archived ? ' · archived' : ''}`), tier, set);
+        return h('div', { class: 'row wrap admin-line' }, h('span', { class: 'grow small' }, `${v.name} · /${v.permanentSlug || v.slug}${v.reservedSlug ? ` (reserved /${v.reservedSlug})` : ''}${v.archived ? ' · archived' : ''}`), tier, set);
       }),
       d.payments.length ? h('strong', { class: 'small' }, 'Payments') : null,
       ...d.payments.map((p) => h('div', { class: 'tiny' }, `${p.kind} ${p.plan || p.slugTier || ''} · ${feeText(p)} · ${p.status} · ${new Date(p.createdAt).toLocaleString()}`)),

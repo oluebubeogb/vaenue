@@ -424,7 +424,7 @@ export async function mount(view, params) {
       toast(editing ? 'Saved' : 'Event published', { icon: 'check', group: 'engage' });
       if (goLive) {
         sessionStorage.setItem('venue.intent', JSON.stringify({ create: true, eventId: r.id, name: r.title, stage: category !== 'meeting', speakerSeats: seats, code: r.code, meetingAccessMode: r.meetingAccessMode, meetingDurationMin: r.meetingDurationMin, meetingEntryPriceCredits: r.meetingEntryPriceCredits }));
-        navigate('/' + String(r.code).toLowerCase());
+        navigate('/join/' + String(r.code).toLowerCase());
       } else navigate(`/e/${r.slug}`);
     } catch (e) { toastErr(e); }
   }

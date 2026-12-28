@@ -71,7 +71,7 @@ async function scheduleMeeting(project, actor, body = {}) {
     scheduledEnd: new Date(start.getTime() + duration * 60000).toISOString(),
   });
   await q('UPDATE scheduled_meetings SET project_id=$2, kind=$3 WHERE id=$1', [row.id, project.id, 'meeting']).catch(() => {});
-  const url = siteUrl(`/${row.code}`);
+  const url = siteUrl(`/join/${row.code}`);
   await notifyMembers(project, actor, {
     text: `{name} scheduled a meeting for “${project.title}”.`,
     card: { type: 'schedule', title, startsAt: start.toISOString(), durationMin: duration, link: url, code: row.code },
@@ -85,7 +85,7 @@ async function notifyMeetingLive(projectId, actor, { code, name, inviteToken, ki
   const pdata = require('./data');
   const project = await pdata.getBySlugOrId(projectId);
   if (!project) return null;
-  const path = inviteToken ? `/${code}?key=${inviteToken}` : `/${code}`;
+  const path = inviteToken ? `/join/${code}?key=${inviteToken}` : `/join/${code}`;
   const url = siteUrl(path);
   const noun = kind === 'presentation' ? 'presentation' : 'meeting';
   await notifyMembers(project, actor, {

@@ -30,7 +30,7 @@ async function postMeeting(user, convId, b = {}) {
   if (!m) throw fail(404, 'That meeting is not live');
   if (Number(m.hostUserId) !== Number(user.id)) throw fail(403, 'Only the host can share this meeting here');
   const key = String(b.key || '').replace(/[^\w-]/g, '').slice(0, 80);
-  const payload = { type: 'meeting', code, title: m.name || 'Meeting', link: `/${code}${key ? `?key=${key}` : ''}` };
+  const payload = { type: 'meeting', code, title: m.name || 'Meeting', link: `/join/${code}${key ? `?key=${key}` : ''}` };
   return card(user, c, payload, `${nameOf(user)} started a meeting: ${payload.title}`);
 }
 
@@ -42,7 +42,7 @@ async function postVenue(user, convId, b = {}) {
   const mine = Number(v.ownerUserId) === Number(user.id) || await vdata.isVenueAdmin(v.id, user.id);
   if (!mine) throw fail(403, 'Choose one of your own venues');
   if (v.archived) throw fail(403, 'This venue is archived because its plan changed');
-  const payload = { type: 'venue', slug: v.slug, code: v.code, title: v.name, link: `/v/${v.slug}` };
+  const payload = { type: 'venue', slug: v.slug, permanentSlug: v.permanentSlug, code: v.code, title: v.name, link: `/${v.permanentSlug || v.slug}` };
   return card(user, c, payload, `${nameOf(user)} shared a venue: ${v.name}`);
 }
 
@@ -69,7 +69,7 @@ async function schedule(user, convId, b = {}) {
     code = row.code;
   }
   const reminders = !!(await plans.entitlements(user.id)).features.reminders;
-  const payload = { type: 'schedule', code, title, startsAt: start.toISOString(), durationMin: duration, pattern: b.pattern || null, occurrences, seriesId, reminders, link: `/${code}` };
+  const payload = { type: 'schedule', code, title, startsAt: start.toISOString(), durationMin: duration, pattern: b.pattern || null, occurrences, seriesId, reminders, link: `/join/${code}` };
   const msg = await card(user, c, payload, `${nameOf(user)} scheduled ${title}`);
   return { message: msg, code, reminders };
 }

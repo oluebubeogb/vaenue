@@ -243,6 +243,20 @@ test('/join/:code route exists in the client router and join links use it', () =
   assert.match(codes, /const codeLink = \(c\) => `\/join\/\$\{normCode\(c\)\}`/);
 });
 
+test('old link structures are removed: no root /<code> rooms and no /v/:slug venues', () => {
+  const app = read('public/js/app.js');
+  assert.doesNotMatch(app, /\/\^\\\/v\\\//, 'no /v/:slug route');
+  assert.doesNotMatch(app, /\/\(\?:r\\\/\|j\\\/\)\?/, 'no legacy room-code route');
+  assert.ok(app.includes("[/^\\/([A-Za-z0-9][A-Za-z0-9-]{1,39})\\/?$/, () => import('./pages/venue.js'), 'slug']"), 'venue page routes at /<slug>');
+  const session = read('public/js/room/session.js');
+  assert.match(session, /return '\/join\/' \+ fmtCode/);
+  const event = read('public/js/pages/event.js');
+  assert.match(event, /const roomPath = \(code\) => '\/join\/'/);
+  const room = read('public/js/room/room.js');
+  assert.doesNotMatch(room, /location\.origin \+ '\/' \+ fmtCode/);
+  assert.match(room, /location\.origin \+ '\/join\/' \+ fmtCode/);
+});
+
 test('homepage is product-led and includes the blueprint sections', () => {
   const home = read('public/js/pages/home.js');
   assert.match(home, /A place for people to come together/);

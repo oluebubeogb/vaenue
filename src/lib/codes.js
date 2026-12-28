@@ -5,7 +5,7 @@ const CODE_RE = /^[a-z0-9]{6}$/;
 const normCode = (c) => String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const isCode = (c) => CODE_RE.test(normCode(c));
 const randCode = (n = 6) => Array.from(crypto.randomBytes(n), (b) => CODE_CH[b % CODE_CH.length]).join('');
-// Instant meetings use /join/:code. Old /<code> links still open in the client for compatibility.
+// Instant meetings use /join/:code only.
 const codeLink = (c) => `/join/${normCode(c)}`;
 
 // Subscription plans live in src/lib/plans.js. Link rights: free 5 + "-venue"; paid (pro/business/organisation) 5+ clean;

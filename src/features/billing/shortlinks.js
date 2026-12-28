@@ -41,7 +41,7 @@ async function sweep(now = new Date()) {
     if (plans.PAID.includes(ent.plan)) { out.kept++; continue; } // renewed: the plan sync puts the link back
     const at = releaseAt(r.link_parked_at);
     const left = Math.ceil((at.getTime() - now.getTime()) / DAY);
-    const link = `vaenue.org/v/${r.reserved_slug}`;
+    const link = `vaenue.org/${r.reserved_slug}`;
     if (at <= now) {
       const cutoff = new Date(now.getTime() - releaseDays() * DAY);
       const won = (await q(`UPDATE venues SET reserved_slug=NULL, slug_addon='none', slug_tier='none', link_parked_at=NULL, link_notice_days=NULL
