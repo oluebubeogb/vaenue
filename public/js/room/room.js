@@ -74,7 +74,8 @@ class Room {
     const prefs = lsGet('venue.prejoin', { mic: true, cam: false, spk: true });
     const stageEvent = (ev && ev.category && ev.category !== 'meeting') || (this.intent && this.intent.stage);
     const audience = stageEvent && !creating && !(ev && ev.isHost);
-    let mic = audience ? false : prefs.mic !== false, cam = audience ? false : !!prefs.cam, spk = prefs.spk !== false, reports = { audioinput: [], videoinput: [] };
+    const audioOnly = !!creating && this.intent?.media === 'audio';
+    let mic = audience ? false : prefs.mic !== false, cam = audience || audioOnly ? false : !!prefs.cam, spk = prefs.spk !== false, reports = { audioinput: [], videoinput: [] };
     let devKind = 'audioinput';
     let probeDone = !!audience, checking = !audience, skipMissing = false, picked = {};
     const video = h('video', { autoplay: true, playsinline: true, muted: true, class: 'pj-video mirror' });
@@ -230,7 +231,7 @@ class Room {
     const toggleMedia = (kind) => {
       if (audience && kind !== 'audiooutput') return toast('You’ll join as audience - request to speak once inside', { icon: 'stage' });
       if (kind === 'audioinput') { mic = !mic; if (mic) skipMissing = false; }
-      else if (kind === 'videoinput') { cam = !cam; if (cam) skipMissing = false; }
+      else if (kind === 'videoinput') { if (audioOnly) return toast('Audio room: camera is off. Start with Audio + video to use the camera.', { icon: 'videoOff' }); cam = !cam; if (cam) skipMissing = false; }
       else { spk = !spk; }
       paint(); paintJoin();
       if (kind !== 'audiooutput') preview();
@@ -356,7 +357,7 @@ class Room {
     if (creating) {
       const it = this.intent;
       try {
-        r = await api('/api/create', { method: 'POST', body: { name: it.name || 'Meeting', participantName: name, eventId: it.eventId, venue: it.venue || undefined, code: it.venue ? (it.code || this.code || undefined) : undefined, stage: !!it.stage, speakerSeats: it.speakerSeats, waitingRoom: !!it.waitingRoom, meetingAccessMode: it.meetingAccessMode, meetingDurationMin: it.meetingDurationMin, meetingEntryPriceCredits: it.meetingEntryPriceCredits, device: deviceKind(), projectId: it.projectId, leaveOther: !!leaveOther || !!it.leaveOther } });
+        r = await api('/api/create', { method: 'POST', body: { name: it.name || 'Meeting', participantName: name, eventId: it.eventId, venue: it.venue || undefined, code: it.venue ? (it.code || this.code || undefined) : undefined, stage: !!it.stage, speakerSeats: it.speakerSeats, waitingRoom: !!it.waitingRoom, meetingAccessMode: it.meetingAccessMode, meetingDurationMin: it.meetingDurationMin, meetingEntryPriceCredits: it.meetingEntryPriceCredits, media: it.media || undefined, device: deviceKind(), projectId: it.projectId, leaveOther: !!leaveOther || !!it.leaveOther } });
       } catch (e) {
         if (e.status === 401) { requireLogin(); return; }
         if (e.status === 409 && e.data?.activeMeeting) {
@@ -370,7 +371,7 @@ class Room {
       this.code = r.code; this.inviteKey = r.inviteToken;
       // Started from a Messages thread: post the meeting card there (host only; best effort).
       if (it.thread) api(`/api/messages/conversations/${Number(it.thread)}/cards`, { method: 'POST', body: { type: 'meeting', code: r.code, key: r.inviteToken || '' } }).catch(() => {});
-      history.replaceState({}, '', '/' + fmtCode(r.code));
+      history.replaceState({}, '', '/join/' + fmtCode(r.code));
     } else {
       try {
         r = await api('/api/join', { method: 'POST', body: { code: this.code, participantName: name, key: this.params.key, participantId: pid, wsCredential: saved?.wsCredential, device: deviceKind(), leaveOther: !!leaveOther } });

@@ -12,7 +12,7 @@ const codes = require('../../lib/codes');
 const randCode = () => codes.randCode(6); // same 6-char lowercase format as meeting codes
 const venueOut = (r) => r && ({ id: r.id, slug: r.slug, code: r.code, name: r.name, ownerUserId: r.owner_user_id, createdAt: r.created_at, meetings: r.meetings != null ? Number(r.meetings) : undefined, lastHeld: r.last_held || null, openedAt: r.opened_at || null, activeHistoryId: r.active_history_id || null, isCustom: !!r.is_custom,
   slugTier: effectiveTier(r), reservedSlug: r.reserved_slug || null, linkReleaseAt: r.reserved_slug && r.link_parked_at ? require('../billing/shortlinks').releaseAt(r.link_parked_at).toISOString() : null, archivedAt: r.archived_at || null, archived: !!r.archived_at,
-  orgId: r.org_id || null, brand: { logoUrl: r.brand_logo_url || null, coverUrl: r.brand_cover_url || null, accent: r.brand_accent || null, accent2: r.brand_accent2 || null, about: r.brand_about || null } });
+  orgId: r.org_id || null, tenantId: r.tenant_id || null, permanentSlug: r.permanent_slug || null, brand: { logoUrl: r.brand_logo_url || null, coverUrl: r.brand_cover_url || null, accent: r.brand_accent || null, accent2: r.brand_accent2 || null, about: r.brand_about || null } });
 const plans = require('../../lib/plans');
 const httpErr = (status, message) => Object.assign(new Error(message), { status });
 /** Effective subscription plan (free | premium | organisation). */
@@ -43,7 +43,14 @@ async function createVenue(userId, name, customInput, opts = {}) {
     const slug = custom || randSlug(), code = randCode();
     const clash = await one(`SELECT 1 FROM venues WHERE lower(slug)=$1 OR lower(code)=$2 UNION ALL SELECT 1 FROM events WHERE lower(code)=$2 LIMIT 1`, [slug, code]).catch(() => null);
     if (clash) continue;
-    return venueOut(await one('INSERT INTO venues (slug, code, name, owner_user_id, is_custom, org_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *', [slug, code, name, userId, !!custom, opts.orgId || null]));
+    const row = await one('INSERT INTO venues (slug, code, name, owner_user_id, is_custom, org_id, tenant_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *', [slug, code, name, userId, !!custom, opts.orgId || null, userId]);
+    // Permanent Vaenue.org slug: requested name/base, unique with a numeric suffix on collision.
+    let withSlug = row;
+    try {
+      const assigned = await require('../vaenue/slugs').assignPermanentSlug(row.id, custom || name);
+      if (assigned) withSlug = assigned;
+    } catch (e) { console.warn('[venues] permanent slug', e.message); }
+    return venueOut(withSlug);
   }
   throw new Error('Could not allocate a venue link');
 }
@@ -106,7 +113,18 @@ async function setVenueSlugTier(venueId, tier) {
   return venueOut(await one("UPDATE venues SET slug_addon=$2, slug_tier=CASE WHEN $2='slug3' THEN 'slug3' ELSE 'none' END WHERE id=$1 RETURNING *", [venueId, tier]));
 }
 async function renameVenue(id, userId, name) { return venueOut(await one('UPDATE venues SET name=$3 WHERE id=$1 AND owner_user_id=$2 RETURNING *', [id, userId, name])); }
-async function deleteVenue(id, userId) { return (await q('DELETE FROM venues WHERE id=$1 AND owner_user_id=$2', [id, userId])).rowCount > 0; }
+async function deleteVenue(id, userId) {
+  const row = await one('SELECT id, slug, permanent_slug FROM venues WHERE id=$1 AND owner_user_id=$2', [id, userId]);
+  if (!row) return false;
+  const ok = (await q('DELETE FROM venues WHERE id=$1 AND owner_user_id=$2', [id, userId])).rowCount > 0;
+  if (ok) {
+    // Tombstone the released slug so it is not immediately reused (anti-impersonation).
+    const slugs = require('../vaenue/slugs');
+    await slugs.tombstone(row.permanent_slug, row.id);
+    await slugs.tombstone(row.slug, row.id);
+  }
+  return ok;
+}
 async function markVenueOpen(code, historyId) {
   await q('UPDATE venues SET opened_at=now(), active_history_id=$2 WHERE lower(code)=lower($1)', [String(code || ''), historyId || null]);
   setImmediate(() => {

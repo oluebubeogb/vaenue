@@ -57,6 +57,28 @@ function createRequestHandler() {
       }
     }
 
+    // Developer API key auth for /api/v1/*
+    if (urlPath.startsWith('/api/v1/')) {
+      try {
+        req.apiKey = await require('../features/vaenue/developer').authenticate(req);
+      } catch (e) {
+        return sendJSON(res, e.status || 401, { error: e.message || 'Invalid API key' });
+      }
+    }
+    // Runtime feature switches enforced on HTTP APIs
+    if (await require('../features/vaenue/gate').enforce(req, res, parsed)) return;
+
+    // Developer API key auth for /api/v1/*
+    if (urlPath.startsWith('/api/v1/')) {
+      try {
+        req.apiKey = await require('../features/vaenue/developer').authenticate(req);
+      } catch (e) {
+        return sendJSON(res, e.status || 401, { error: e.message || 'Invalid API key' });
+      }
+    }
+    // Runtime feature switches enforced on HTTP APIs
+    if (await require('../features/vaenue/gate').enforce(req, res, parsed)) return;
+
     // Feature JSON APIs (events, discovery, social, bible, AI, transcripts, files, QR, prefs...)
     if (await router.dispatch(req, res, parsed)) return;
 

@@ -1,173 +1,118 @@
+// Homepage: product-led landing for Vaenue. Venues, audio-first sessions, communities,
+// developer infrastructure and free/premium options. Distinct from the workspace and discovery.
 import { icon } from '../icons.js';
-import { h, api, esc, frag, fmtNum } from '../ui.js';
-import { state, navigate, CATS, joinPrompt, parseCode } from '../app.js';
-import { eventCard, skeletonCards, sectionHead, empty, catOf } from '../components.js';
+import { h } from '../ui.js';
+import { state, navigate, parseCode } from '../app.js';
 
-let heroCarouselFrame = 0;
+const feature = (ic, title, text) => h('article', { class: 'vp-feat' },
+  h('span', { class: 'vp-feat-ic', html: icon(ic, { size: 20 }) }),
+  h('h3', null, title),
+  h('p', null, text));
 
-/** Homepage hero visual - lightweight preview cards around the join-first hero. */
-function previewCards() {
-  const previewImage = '/img/hero/meeting-preview.webp';
-  const source = h('source', { media: 'not all and (max-width: 560px)', srcset: previewImage });
-  const livePreview = h('div', { class: 'hero-preview preview-live', style: { visibility: 'hidden' } },
-    h('div', { class: 'live-thumb' },
-      h('span', { class: 'live-badge' }, '● LIVE'),
-      h('picture', null, source,
-        h('img', {
-          alt: '', width: 726, height: 409, fetchpriority: 'high',
-          onload: async ({ currentTarget: image }) => {
-            try { await image.decode(); } catch { /* The image has already loaded. */ }
-            if (image.naturalWidth) livePreview.style.visibility = 'visible';
-          },
-          onerror: () => {
-            if (source.srcset === previewImage) source.srcset = '/img/hero/meeting.png';
-          },
-        }))),
-    h('div', { class: 'preview-row' }, h('span', null, '128 viewers'), h('b', null, '16:45')));
+const step = (n, title, text) => h('li', { class: 'vp-step' },
+  h('span', { class: 'vp-step-n' }, String(n)), h('div', null, h('strong', null, title), h('p', null, text)));
 
-  return [
-    h('div', { class: 'hero-preview preview-poll' },
-      h('div', { class: 'preview-kicker' }, 'POLL · 24 VOTES'),
-      h('strong', null, 'What should we take first?'),
-      h('div', { class: 'preview-row' }, h('span', null, 'Questions'), h('b', null, '62%')),
-      h('div', { class: 'preview-meter' }, h('i', { style: { width: '62%' } })),
-      h('div', { class: 'preview-row' }, h('span', null, 'Testimony'), h('b', null, '38%')),
-      h('div', { class: 'preview-meter lavender' }, h('i', { style: { width: '38%' } }))),
-    livePreview,
-  ];
-}
-
-function mobileImages() {
-  const images = [
-    ['messages.png', 460, 752],
-    ['amara-call-light.png', 1223, 1286],
-    ['people-follow.png', 445, 493],
-  ];
-  return images.map(([file, width, height]) => h('img', {
-    src: '/img/hero/' + file, width, height, alt: '', loading: 'eager', decoding: 'async', draggable: 'false',
-  }));
-}
-
-function mobileCarousel() {
-  return h('div', { class: 'hero-visual hero-mobile-carousel', 'aria-hidden': 'true' },
-    h('div', { class: 'hero-carousel-track' },
-      h('div', { class: 'hero-carousel-group' }, ...mobileImages()),
-      h('div', { class: 'hero-carousel-group' }, ...mobileImages()),
-      h('div', { class: 'hero-carousel-group' }, ...mobileImages())));
-}
-
-function band(cls, ...kids) {
-  return h('section', { class: `home-band ${cls}` }, h('div', { class: 'band-inner' }, ...kids));
-}
-
-function startHeroCarousel(root) {
-  if (heroCarouselFrame) cancelAnimationFrame(heroCarouselFrame);
-  const carousel = root.querySelector('.hero-mobile-carousel');
-  const group = carousel?.querySelector('.hero-carousel-group');
-  if (!carousel || !group) return;
-
-  const phoneWidth = matchMedia('(max-width: 560px)');
-  let lastFrame = null;
-  let loopWidth = 0;
-  let phase = 0;
-  const step = (now) => {
-    if (!carousel.isConnected) {
-      heroCarouselFrame = 0;
-      return;
-    }
-    if (phoneWidth.matches && document.visibilityState === 'visible') {
-      const width = group.getBoundingClientRect().width;
-      if (width > 0) {
-        if (loopWidth && width !== loopWidth) phase *= width / loopWidth;
-        loopWidth = width;
-        const elapsed = lastFrame === null ? 0 : Math.min(now - lastFrame, 50);
-        // Wrap between matching views of the repeated images. The scroll position
-        // stays away from both ends, with a full copy available on either side.
-        phase = ((phase - elapsed * 0.03) % loopWidth + loopWidth) % loopWidth;
-        carousel.scrollLeft = loopWidth + phase;
-      }
-      lastFrame = now;
-    } else {
-      lastFrame = null;
-    }
-    heroCarouselFrame = requestAnimationFrame(step);
-  };
-  heroCarouselFrame = requestAnimationFrame(step);
+function footer() {
+  const col = (title, links) => h('div', { class: 'vp-foot-col' },
+    h('strong', null, title),
+    ...links.map(([label, href]) => h('a', { href, 'data-link': href.startsWith('/') ? '' : undefined }, label)));
+  return h('footer', { class: 'vp-footer' },
+    h('div', { class: 'vp-wrap vp-foot-grid' },
+      h('div', { class: 'vp-foot-brand' },
+        h('a', { class: 'vp-brand', href: '/', 'data-link': '' }, h('img', { src: '/brand/logo.svg', width: 28, height: 28, alt: '' }), 'Vaenue'),
+        h('p', null, 'One platform for venues, meetings and the communities around them.')),
+      col('Product', [['Venues', '/venues'], ['Discover', '/discover'], ['Start a session', '/create?instant=1'], ['Books', '/books']]),
+      col('Developers', [['Developer docs', '/developers'], ['API keys', '/domains#developer'], ['Usage', '/usage']]),
+      col('Company', [['Pricing', '/upgrade'], ['Billing', '/billing'], ['Privacy', '/privacy'], ['Terms', '/terms'], ['Support', '/supports']])),
+    h('div', { class: 'vp-wrap vp-foot-note' }, '© Vaenue · vaenue.org'));
 }
 
 export async function mount(view) {
-  const codeIn = h('input', { class: 'input', placeholder: 'Enter code, e.g. y5yi87', maxlength: 8, 'aria-label': 'Room code', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false' });
-  const joinGo = () => { const c = parseCode(codeIn.value); if (c) navigate(`/${c}`); else joinPrompt(); };
-  codeIn.addEventListener('keydown', (e) => e.key === 'Enter' && joinGo());
-  const hello = state.user ? `Welcome back, ${state.user.displayName.split(' ')[0]}` : 'Your stage is ready';
   document.body.dataset.page = 'home';
-  const hero = h('section', { class: 'hero hero-join-first' },
-    h('div', { class: 'hero-layout' },
-      ...previewCards(),
-      h('div', { class: 'hero-copy' },
-        h('div', { class: 'eyebrow', html: esc(hello) }),
-        h('h1', null, 'Host it. Stream it.', h('br', { class: 'hero-break', 'aria-hidden': 'true' }), ' ', h('span', { class: 'grad-text' }, 'Gather Everyone. Workspace Collaboration.')),
-        h('p', null, 'Talk shows, seminars, sermons and team meetings - with speaker seats, live scripture, Nigerian-language captions and one-click AI summaries.'),
-        h('div', { class: 'join-box' }, frag(icon('hash', { size: 20 })), codeIn, h('button', { class: 'btn primary', onclick: joinGo, html: icon('arrowRight', { size: 18 }) + 'Join' })),
-        h('div', { class: 'row wrap hero-ctas' },
-          h('a', { class: 'btn primary lg', href: '/create', 'data-link': '', html: icon('radio', { size: 20 }) + 'Go live' }),
-          h('a', { class: 'btn lg hero-cta-icon', href: '/create?instant=1', 'data-link': '', 'data-group': 'media', 'data-tip': 'Instant meeting', 'aria-label': 'Instant meeting', html: icon('zap', { size: 20 }) + '<span class="lbl">Instant meeting</span>' }),
-          h('a', { class: 'btn lg hero-cta-icon', href: '/venues', 'data-link': '', 'data-group': 'media', 'data-tip': 'Venue', 'aria-label': 'Venue', html: icon('door', { size: 20 }) + '<span class="lbl">Venue</span>' })),
-        mobileCarousel())));
+  const codeIn = h('input', { class: 'vp-join-input', placeholder: 'Enter a code, e.g. y5yi87', maxlength: 12, 'aria-label': 'Join code', autocapitalize: 'none', autocomplete: 'off', spellcheck: 'false' });
+  const joinGo = () => { const c = parseCode(codeIn.value); if (c) navigate(`/join/${c}`); else codeIn.focus(); };
+  codeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinGo(); });
 
-  const liveWrap = h('div', null, skeletonCards(3));
-  const upWrap = h('div', null, skeletonCards(3));
-  const cats = h('div', { class: 'chips free-grid' }, CATS.map(([k, l, ic]) => {
-    const [, , c] = catOf(k);
-    return h('a', { class: 'chip', href: `/discover?category=${k}`, 'data-link': '', style: { '--g': c, color: c }, html: icon(ic, { size: 16 }) + esc(l) });
-  }));
-  // Essence of Venue - Nike-style, not a feature checklist
-  const feats = [
-    ['stage', 'Own the room', 'When you speak, the room leans in. Seats are earned, not assumed.', 'people'],
-    ['bookOpen', 'Word that travels', 'Scripture lands on every screen at the same moment - one voice, many places.', 'faith'],
-    ['captions', 'Every tongue heard', 'What is said is seen - in the languages your people actually speak.', 'ai'],
-    ['sparkles', 'Leave nothing behind', 'Walk away with the thread. Action items and catch-up, ready when you are.', 'ai'],
-    ['poll', 'The room talks back', 'Questions rise. Votes land. The conversation stays alive.', 'engage'],
-    ['board', 'Think out loud', 'Sketch the idea. Share only when it is ready.', 'content'],
-  ];
+  const hello = state.user ? `Welcome back, ${(state.user.displayName || state.user.username || '').split(' ')[0]}` : 'A place for people to come together.';
+  const sub = state.user
+    ? 'Create a venue, start an audio room in seconds, or connect a custom domain to your community.'
+    : 'Create venues, host conversations and build connected experiences. Audio-first meetings for churches, communities, conferences, classes and teams.';
 
-  view.append(
-    hero,
-    band('band-a',
-      sectionHead('Live now', 'radio', h('a', { class: 'btn sm ghost', href: '/discover?status=live', 'data-link': '', html: 'See all' + icon('chevronRight', { size: 16 }) })),
-      liveWrap),
-    band('band-b',
-      sectionHead('Browse by vibe', 'compass'),
-      cats),
-    band('band-c',
-      sectionHead('Coming up', 'calendar', h('a', { class: 'btn sm ghost', href: '/discover', 'data-link': '', html: 'Discover' + icon('chevronRight', { size: 16 }) })),
-      upWrap),
-    band('band-d',
-      sectionHead('Why Venue', 'zap'),
-      h('div', { class: 'grid-cards stagger feat-stagger' }, feats.map(([ic, t, d, g]) => h('div', { class: 'card pad group-tint', 'data-group': g },
-        h('div', { class: 'row' }, h('span', { class: 'ico-tile', style: { color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)' }, html: icon(ic, { size: 22 }) }), h('strong', null, t)),
-        h('p', { class: 'muted small', style: { marginTop: '.5rem' } }, d))))),
-    h('div', { style: { height: '2rem' } }));
-  startHeroCarousel(view);
+  const hero = h('section', { class: 'vp-hero' },
+    h('div', { class: 'vp-wrap' },
+      h('span', { class: 'vp-eyebrow', html: icon('radio', { size: 15 }) + '<span>Venues · Sessions · Communities</span>' }),
+      h('h1', null, hello),
+      h('p', { class: 'vp-lead' }, sub),
+      h('div', { class: 'vp-join-row' },
+        h('div', { class: 'vp-join' }, h('span', { class: 'vp-join-ic', html: icon('hash', { size: 18 }) }), codeIn,
+          h('button', { class: 'btn primary', type: 'button', onclick: joinGo }, 'Join')),
+        h('div', { class: 'vp-hero-cta' },
+          h('a', { class: 'btn primary', href: '/create?instant=1', 'data-link': '' }, 'Start an audio room'),
+          h('a', { class: 'btn ghost', href: '/venues', 'data-link': '' }, 'Open a venue'),
+          h('a', { class: 'btn ghost', href: '/upgrade', 'data-link': '' }, 'See plans')))));
 
-  const [live, up] = await Promise.all([
-    api('/api/discover?status=live&limit=6').catch(() => ({ events: [] })),
-    api('/api/discover?status=upcoming&limit=9').catch(() => ({ events: [] })),
-  ]);
-  liveWrap.innerHTML = ''; upWrap.innerHTML = '';
-  liveWrap.append(live.events.length
-    ? h('div', { class: 'grid-cards stagger' }, live.events.map((e) => eventCard(e)))
-    : h('div', { class: 'card pad layer row wrap', style: { gap: '1rem' } },
-      h('span', { class: 'ico-tile', 'data-group': 'engage', style: { color: 'var(--accent)' }, html: icon('radio', { size: 22 }) }),
-      h('div', { class: 'grow' }, h('strong', null, 'Nobody is live right now'), h('div', { class: 'muted small' }, 'Be the first - your audience can find you here.')),
-      h('a', { class: 'btn primary', href: '/create', 'data-link': '' }, 'Go live')));
-  upWrap.append(up.events.length
-    ? h('div', { class: 'grid-cards stagger' }, up.events.map((e) => eventCard(e)))
-    : empty('calendar', 'No upcoming events yet', 'Schedule a talk show, seminar or service and it will show up here.'));
+  const pillars = h('section', { class: 'vp-sec' },
+    h('div', { class: 'vp-wrap' },
+      h('span', { class: 'vp-kicker' }, 'How Vaenue works'),
+      h('h2', null, 'Venues are the home. Sessions are what happens inside.'),
+      h('div', { class: 'vp-grid-3' },
+        feature('door', 'Venues', 'A permanent space with its own address, members and history. Every venue keeps a permanent vaenue.org link that never changes, even if its name does.'),
+        feature('zap', 'Sessions', 'Instant or scheduled meetings inside a venue or on their own. Join from a link at /join/:code on any phone or laptop — no app to install.'),
+        feature('users', 'Communities', 'Churches, schools, organisations and developer products run on one shared venue and meeting infrastructure.'))));
+
+  const audio = h('section', { class: 'vp-sec vp-sec-alt' },
+    h('div', { class: 'vp-wrap vp-split' },
+      h('div', null,
+        h('span', { class: 'vp-kicker' }, 'Audio-first'),
+        h('h2', null, 'Reliable voice by default. Video when you need it.'),
+        h('p', null, 'An instant session starts as an audio room — mic on, camera off, low bandwidth. Switch to audio + video only when the room needs it. Screen share, chat, polls, Q&A and captions are all still there.'),
+        h('a', { class: 'btn primary', href: '/create?instant=1', 'data-link': '' }, 'Start an audio room')),
+      h('ol', { class: 'vp-steps' },
+        step(1, 'Audio room', 'The default. Great on weak networks and small phones.'),
+        step(2, 'Audio + video', 'Camera stays off until someone turns it on.'),
+        step(3, 'Metered fairly', 'Audio minutes are included on Free. Video, recording and AI draw from clear monthly allowances.')))));
+
+  const orgs = h('section', { class: 'vp-sec' },
+    h('div', { class: 'vp-wrap' },
+      h('span', { class: 'vp-kicker' }, 'For organisations'),
+      h('h2', null, 'One venue, many doors.'),
+      h('p', { class: 'vp-lead-sm' }, 'Keep your vaenue.org address forever, and optionally connect a domain you already own — like naijastar.com/festival — as a branded entry point to the same venue, members and sessions.'),
+      h('div', { class: 'vp-grid-3' },
+        feature('globe', 'Permanent fallback address', 'Every venue gets a stable vaenue.org/<slug> link. Custom domains are additions, never replacements.'),
+        feature('crown', 'Premium when you are ready', 'Subscriptions, invoices and usage live on the commercial channel; the venue stays on the shared platform.'),
+        feature('shield', 'Admin control over everything', 'Every capability has a runtime switch with global, product, plan, venue and user scopes — enforced on the server.'))));
+
+  const dev = h('section', { class: 'vp-sec vp-sec-alt' },
+    h('div', { class: 'vp-wrap vp-split' },
+      h('div', null,
+        h('span', { class: 'vp-kicker' }, 'Developer infrastructure'),
+        h('h2', null, 'Build on venues, sessions and attendance.'),
+        h('p', null, 'Create API keys in your dashboard, then create venues and sessions over a documented REST API. Signed webhooks tell your app when sessions start and end, and usage endpoints show what your account is using.'),
+        h('a', { class: 'btn', href: '/developers' }, 'Read the API docs')),
+      h('pre', { class: 'vp-code', 'aria-label': 'Example API call' },
+        h('code', null, `curl -X POST https://vaenue.org/api/v1/sessions \\
+  -H "Authorization: Bearer vn_…" \\
+  -H "Content-Type: application/json" \\
+  -d '{"name":"Sunday service","media":"audio"}'
+
+# → { "code": "k4m2p9", "media": "audio",
+#     "joinUrl": "https://vaenue.org/join/k4m2p9" }`))));
+
+  const pricing = h('section', { class: 'vp-sec' },
+    h('div', { class: 'vp-wrap vp-pricing' },
+      h('div', null,
+        h('span', { class: 'vp-kicker' }, 'Free and premium'),
+        h('h2', null, 'Start free. Upgrade when your rooms grow.'),
+        h('p', null, 'Free includes audio-first rooms, one venue, chat, polls and Q&A. Paid plans add more venues, video allowances, custom domains, branding, analytics and storage. No surprise charges: you can see your usage at any time.')),
+      h('div', { class: 'vp-price-cards' },
+        h('div', { class: 'vp-price' }, h('strong', null, 'Free'), h('p', null, 'Audio rooms, 1 venue, core tools.'), h('a', { class: 'btn', href: '/signup', 'data-link': '' }, 'Create an account')),
+        h('div', { class: 'vp-price vp-price-hi' }, h('strong', null, 'Pro & Business'), h('p', null, 'More venues and video, custom domains, branding and analytics.'), h('a', { class: 'btn primary', href: '/upgrade', 'data-link': '' }, 'Compare plans')),
+        h('div', { class: 'vp-price' }, h('strong', null, 'Organisation'), h('p', null, 'Large organisations, teams, storage and support.'), h('a', { class: 'btn', href: '/upgrade', 'data-link': '' }, 'See details')))));
+
+  view.append(h('div', { class: 'vp-home' }, hero, pillars, audio, orgs, dev, pricing, footer()));
 }
+
 export const barPinned = null;
 export function unmount() {
-  if (heroCarouselFrame) cancelAnimationFrame(heroCarouselFrame);
-  heroCarouselFrame = 0;
   if (document.body.dataset.page === 'home') delete document.body.dataset.page;
 }

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaenue plans, premium and billing</title>
+<meta name="description" content="Vaenue Premium: compare plans, upgrade a venue, manage billing and connect a custom domain.">
+<link rel="icon" href="https://vaenue.org/brand/logo.svg" type="image/svg+xml">
+<style>
+  :root { --blue: #003EA8; --ink: #0b1220; --muted: #5b6478; --line: rgba(11,18,32,.1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f7f8fb; line-height: 1.6; }
+  header { padding: 1.1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: 1080px; margin: auto; }
+  .brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 800; color: inherit; text-decoration: none; }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 1rem; font-size: .92rem; }
+  main { max-width: 1080px; margin: auto; padding: 2rem 1.5rem 4rem; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .1em; font-size: .76rem; font-weight: 700; color: var(--blue); }
+  h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.05; letter-spacing: -.03em; margin: .6rem 0 1rem; max-width: 18ch; }
+  .lead { font-size: 1.1rem; color: var(--muted); max-width: 60ch; margin-bottom: 2rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1.3rem; display: flex; flex-direction: column; gap: .55rem; }
+  .card h2 { margin: 0; font-size: 1.1rem; }
+  .card p { margin: 0; color: var(--muted); font-size: .93rem; flex: 1; }
+  .card a, .btn { display: inline-block; text-align: center; padding: .7rem 1.1rem; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: .92rem; }
+  .btn { background: var(--blue); color: #fff; }
+  .card a { border: 1px solid var(--line); color: var(--ink); }
+  section { margin-top: 3rem; }
+  h2.sec { font-size: 1.4rem; margin: 0 0 .8rem; }
+  ul { padding-left: 1.1rem; color: var(--muted); }
+  footer { border-top: 1px solid var(--line); padding: 1.6rem 1.5rem; text-align: center; color: var(--muted); font-size: .85rem; }
+  footer a { color: inherit; margin: 0 .4rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://vaenue.org/"><img src="https://vaenue.org/brand/logo.svg" width="28" height="28" alt="">Vaenue</a>
+  <nav><a href="https://vaenue.org/">vaenue.org</a><a href="/pricing">Plans</a><a href="https://vaenue.org/developers">Developers</a></nav>
+</header>
+<main>
+  <div class="eyebrow">Vaenue.com · Premium channel</div>
+  <h1>Premium services and billing for your venues.</h1>
+  <p class="lead">Your venues live on vaenue.org — this is where you compare plans, upgrade, manage your subscription, and see invoices. Upgrades apply to your account immediately and unlock on your existing venues.</p>
+  <div class="grid">
+    <div class="card">
+      <h2>Free</h2>
+      <p>Audio-first rooms, one venue, chat, polls, Q&A and core meeting tools. Start without a card.</p>
+      <a href="https://vaenue.org/signup">Create an account</a>
+    </div>
+    <div class="card" style="border-color: rgba(0,62,168,.45)">
+      <h2>Pro</h2>
+      <p>More venues, video allowances, custom domains, venue branding, reminders, analytics and more storage.</p>
+      <a class="btn" href="https://vaenue.org/upgrade">Upgrade to Pro</a>
+    </div>
+    <div class="card">
+      <h2>Business</h2>
+      <p>Growing teams: more venues and participants, larger allowances and team tools.</p>
+      <a class="btn" href="https://vaenue.org/upgrade">See Business</a>
+    </div>
+    <div class="card">
+      <h2>Organisation</h2>
+      <p>Churches, schools and companies that host a lot: organisation members, larger rooms, storage and support.</p>
+      <a href="https://vaenue.org/upgrade">See Organisation</a>
+    </div>
+  </div>
+
+  <section>
+    <h2 class="sec">What you manage here</h2>
+    <ul>
+      <li>Plan changes and renewals — checkout and payment are verified server-side by signed webhooks.</li>
+      <li>Billing history and printable receipts at <a href="https://vaenue.org/billing">vaenue.org/billing</a>.</li>
+      <li>Custom domains — connect a domain you own to an existing venue from <a href="https://vaenue.org/domains">vaenue.org/domains</a>.</li>
+      <li>Usage and allowances — audio minutes, video, screen share, recording, storage and AI at <a href="https://vaenue.org/usage">vaenue.org/usage</a>.</li>
+      <li>If a subscription lapses, premium services pause after the grace period. Your venue, data and permanent vaenue.org address stay available.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2 class="sec">Transparent metering</h2>
+    <p style="color:var(--muted); max-width:64ch">Audio is the accessible default and costs the least. Video, screen sharing, recording, storage, transcription and AI are tracked separately, so heavy usage is never hidden in one pooled number. You can see your usage at any time and upgrade before a limit stops you.</p>
+    <p><a class="btn" href="https://vaenue.org/upgrade">Compare plans on vaenue.org</a></p>
+  </section>
+</main>
+<footer>
+  <a href="https://vaenue.org/privacy">Privacy</a><a href="https://vaenue.org/terms">Terms</a><a href="https://vaenue.org/supports">Support</a><a href="https://vaenue.org/">vaenue.org</a>
+  <div>© Vaenue</div>
+</footer>
+</body>
+</html>

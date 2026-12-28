@@ -16,7 +16,20 @@ export function openInstant({ onClose, doc, name, thread } = {}) {
   const prevFocus = owner.activeElement;
   const defName = name || (state.user ? `${(state.user.displayName || state.user.username || 'My').split(' ')[0]}’s meeting` : 'Quick meeting');
   const nameIn = h('input', { class: 'au-pill pj-field', type: 'text', maxlength: 120, autocomplete: 'off', placeholder: 'Meeting name', value: defName, enterkeyhint: 'go', 'data-voice': 'off', 'aria-label': 'Meeting name' });
-  const opts = { stage: false, waitingRoom: false, accessMode: 'host_funded' };
+  const opts = { stage: false, waitingRoom: false, accessMode: 'host_funded', media: 'audio' };
+
+  // Audio-first: the audio room is the default. Audio + video is optional and keeps the camera off.
+  const mediaAudio = h('button', { class: 'im-seg-btn on', type: 'button', 'aria-pressed': 'true', html: icon('mic', { size: 16 }) + '<span>Audio room</span>' });
+  const mediaVideo = h('button', { class: 'im-seg-btn', type: 'button', 'aria-pressed': 'false', html: icon('video', { size: 16 }) + '<span>Audio + video</span>' });
+  const paintMedia = () => {
+    const video = opts.media === 'video';
+    mediaAudio.classList.toggle('on', !video); mediaAudio.setAttribute('aria-pressed', String(!video));
+    mediaVideo.classList.toggle('on', video); mediaVideo.setAttribute('aria-pressed', String(video));
+  };
+  mediaAudio.onclick = () => { opts.media = 'audio'; paintMedia(); };
+  mediaVideo.onclick = () => { opts.media = 'video'; paintMedia(); };
+  paintMedia();
+  const mediaRow = h('div', { class: 'im-media', role: 'group', 'aria-label': 'Meeting type' }, mediaAudio, mediaVideo);
 
   const ticketLink = h('a', { class: 'im-tickets tiny', href: '/create', target: '_blank', rel: 'noopener' }, 'Need tickets? Use ticketing');
 
@@ -55,6 +68,7 @@ export function openInstant({ onClose, doc, name, thread } = {}) {
   const start = h('button', { class: 'au-btn au-primary', type: 'submit', html: icon('zap', { size: 18 }) + '<span>Start now</span>' });
   const form = h('form', { class: 'au-form', novalidate: true },
     nameIn,
+    mediaRow,
     h('div', { class: 'im-togs' }, fund, flag('stage', 'stage', 'Stage mode'), flag('waitingRoom', 'door', 'Waiting room')),
     ticketLink,
     start);
@@ -66,7 +80,7 @@ export function openInstant({ onClose, doc, name, thread } = {}) {
       if (owner !== document) bringMainToFront(owner);
       return;
     }
-    const intent = { create: true, name: n, stage: opts.stage, waitingRoom: opts.waitingRoom, meetingAccessMode: opts.accessMode };
+    const intent = { create: true, name: n, stage: opts.stage, waitingRoom: opts.waitingRoom, meetingAccessMode: opts.accessMode, media: opts.media };
     if (thread) intent.thread = thread;
     sessionStorage.setItem('venue.intent', JSON.stringify(intent));
     close({ starting: true });

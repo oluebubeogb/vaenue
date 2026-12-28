@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaenue Developer API</title>
+<meta name="description" content="Vaenue developer platform: API keys, venues, sessions, attendance, usage and signed webhooks.">
+<link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
+<style>
+  :root { --blue: #003EA8; --ink: #0b1220; --muted: #5b6478; --line: rgba(11,18,32,.1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: #f7f8fb; line-height: 1.65; }
+  header { padding: 1.1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: 980px; margin: auto; }
+  .brand { display: inline-flex; align-items: center; gap: .5rem; font-weight: 800; color: inherit; text-decoration: none; }
+  nav a { color: var(--muted); text-decoration: none; margin-left: 1rem; font-size: .92rem; }
+  main { max-width: 980px; margin: auto; padding: 2rem 1.5rem 4rem; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .1em; font-size: .76rem; font-weight: 700; color: var(--blue); }
+  h1 { font-size: clamp(2rem, 5vw, 3.1rem); line-height: 1.06; letter-spacing: -.03em; margin: .6rem 0 1rem; }
+  .lead { font-size: 1.08rem; color: var(--muted); max-width: 64ch; margin-bottom: 2rem; }
+  h2 { font-size: 1.35rem; margin: 2.4rem 0 .7rem; }
+  h3 { font-size: 1rem; margin: 1.4rem 0 .4rem; }
+  p, li { color: #263046; }
+  code { background: rgba(11,18,32,.06); padding: .1rem .35rem; border-radius: 5px; font-size: .88em; }
+  pre { background: #0b1220; color: #e8eefc; padding: 1.1rem 1.2rem; border-radius: 14px; overflow-x: auto; font-size: .82rem; line-height: 1.6; }
+  pre code { background: none; padding: 0; color: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: .6rem 0 1rem; font-size: .9rem; }
+  th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .method { font-weight: 700; font-family: ui-monospace, monospace; font-size: .8rem; }
+  .btn { display: inline-block; padding: .7rem 1.2rem; border-radius: 999px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 700; }
+  .note { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1rem 1.2rem; }
+  footer { border-top: 1px solid var(--line); padding: 1.6rem 1.5rem; text-align: center; color: var(--muted); font-size: .85rem; }
+  footer a { color: inherit; margin: 0 .4rem; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/brand/logo.svg" width="28" height="28" alt="">Vaenue</a>
+  <nav><a href="/">Home</a><a href="/domains#developer">API keys</a><a href="/upgrade">Pricing</a></nav>
+</header>
+<main>
+  <div class="eyebrow">Developer platform</div>
+  <h1>Vaenue API</h1>
+  <p class="lead">Create venues and audio-first sessions from your own app. Vaenue is infrastructure for communities: one shared venue and meeting engine, with permanent vaenue.org addresses and optional branded domains.</p>
+  <p><a class="btn" href="/domains#developer">Create an API key</a></p>
+
+  <h2>Authentication</h2>
+  <p>Create a key in your dashboard at <a href="/domains#developer">/domains#developer</a>. The full key is shown once; only a SHA-256 hash is stored. Send it as a Bearer token:</p>
+  <pre><code>Authorization: Bearer vn_1a2b3c4d_…</code></pre>
+  <p>Each key has scopes: <code>venues:read</code>, <code>venues:write</code>, <code>sessions:read</code>, <code>sessions:write</code>, <code>attendance:read</code>, <code>usage:read</code>, <code>webhooks:manage</code>. Keys can be revoked at any time. Rate limit: 120 requests per minute per key (configurable with <code>API_KEY_RATE_PER_MIN</code>).</p>
+
+  <h2>Endpoints</h2>
+  <table>
+    <thead><tr><th>Method</th><th>Path</th><th>Scope</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td class="method">GET</td><td><code>/api/v1/venues</code></td><td>venues:read</td><td>List your venues with permanent addresses and join links.</td></tr>
+      <tr><td class="method">POST</td><td><code>/api/v1/venues</code></td><td>venues:write</td><td>Create a venue: <code>{ "name": "Festival" }</code>. Allocates a permanent slug (suffixed if taken, e.g. <code>festival-2563</code>).</td></tr>
+      <tr><td class="method">GET</td><td><code>/api/v1/sessions</code></td><td>sessions:read</td><td>List recent sessions you created.</td></tr>
+      <tr><td class="method">POST</td><td><code>/api/v1/sessions</code></td><td>sessions:write</td><td>Create a session: <code>{ "name": "Sunday service", "media": "audio", "venueId": 12 }</code>. Returns a code and <code>/join/:code</code> link.</td></tr>
+      <tr><td class="method">GET</td><td><code>/api/v1/sessions/:code</code></td><td>sessions:read</td><td>Session status and details.</td></tr>
+      <tr><td class="method">GET</td><td><code>/api/v1/sessions/:code/attendance</code></td><td>attendance:read</td><td>Participant join/leave log.</td></tr>
+      <tr><td class="method">GET</td><td><code>/api/v1/usage</code></td><td>usage:read</td><td>This month's metered usage against plan allowances.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Create a session</h3>
+  <pre><code>curl -X POST https://vaenue.org/api/v1/sessions \
+  -H "Authorization: Bearer vn_…" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Sunday service","media":"audio"}'</code></pre>
+  <pre><code>{
+  "id": 41,
+  "code": "k4m2p9",
+  "name": "Sunday service",
+  "media": "audio",
+  "cameraDefault": false,
+  "joinUrl": "https://vaenue.org/join/k4m2p9",
+  "api": "https://vaenue.org/api/v1/sessions/k4m2p9"
+}</code></pre>
+  <p>Sessions created through the API are audio-first. Pass <code>"media": "video"</code> for audio + video; the camera still starts off. The session host opens the join link to go live — LiveKit secrets are never sent to browsers, only short-lived backend tokens are.</p>
+
+  <h2>Webhooks</h2>
+  <p>Add an HTTPS endpoint at <a href="/domains#developer">/domains#developer</a>. Events: <code>venue.created</code>, <code>session.created</code>, <code>session.ended</code> (or <code>*</code> for all). Each delivery is signed:</p>
+  <pre><code>X-Vaenue-Event: session.created
+X-Vaenue-Timestamp: 1798000000
+X-Vaenue-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + rawBody)</code></pre>
+  <p>Verify the signature with your endpoint's signing secret and reject old timestamps. Failed deliveries retry with exponential backoff up to 5 attempts. Duplicate events carry the same <code>id</code>; handle them idempotently.</p>
+
+  <h2>Errors</h2>
+  <table>
+    <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>400</td><td>Invalid input (missing name, bad webhook URL, unknown scope).</td></tr>
+      <tr><td>401</td><td>Missing, revoked or incorrect API key.</td></tr>
+      <tr><td>403</td><td>Key lacks the scope, or the feature is disabled by the platform.</td></tr>
+      <tr><td>404</td><td>Venue or session not found for this account.</td></tr>
+      <tr><td>409</td><td>Conflict, e.g. a domain already connected to another account.</td></tr>
+      <tr><td>429</td><td>Rate limit reached; retry after a minute.</td></tr>
+    </tbody>
+  </table>
+  <div class="note">All API responses are JSON. Every URL returned by the API is absolute and uses your <code>PUBLIC_URL</code> (https://vaenue.org).</div>
+</main>
+<footer><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/supports">Support</a><div>© Vaenue</div></footer>
+</body>
+</html>

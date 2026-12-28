@@ -24,6 +24,7 @@ module.exports = function routes(route, kit) {
   });
   route('POST', '/api/venues', async (ctx) => {
     const u = await requireUser(ctx.req, ctx.res);
+    await require('../vaenue/features').requireFeature('publicVenueCreation', { userId: u.id });
     const b = await ctx.body();
     const custom = b.customSlug || b.slug || b.custom || null;
     return data.createVenue(u.id, venueName(b.name), custom, { suffix: b.suffix === true });

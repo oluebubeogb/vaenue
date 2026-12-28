@@ -126,6 +126,12 @@ module.exports = async function handle(req, res, parsed) {
         return sendJSON(res, 403, { error: 'Not admitted yet' });
       }
       const perms = resolvePermissions(meeting, participant);
+      // Server-side feature enforcement: disabled media never reaches the media token.
+      const runtimeFeatures = require('../lib/features').features;
+      if (!runtimeFeatures.videoMeetings) perms.camera = false;
+      if (!runtimeFeatures.screenShare) perms.screenShare = false;
+      if (!runtimeFeatures.audioMeetings) perms.microphone = false;
+      if (meeting.audioOnly) perms.camera = false;
       const grants = grantsFromPermissions(perms);
       if (meeting.paidEntry && meeting.paidEntry.enabled && meeting.paidEntry.model === 'usage') {
         const gate = await require('../features/wallet/usage').mediaGate(meeting.code, participant);
@@ -326,6 +332,7 @@ module.exports = async function handle(req, res, parsed) {
         content: null,
         chatHistory: [],
         scheduledId: body.scheduledId || null,
+        audioOnly: body.media === 'audio',
         venue: venue ? { slug: venue.slug, name: venue.name } : null,
         settings,
         inviteToken,

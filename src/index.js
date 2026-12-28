@@ -24,6 +24,17 @@ async function start() {
   await billing.recover();
   const endControl = require('./rooms/end-control');
   await endControl.hydrate();
+  // Vaenue platform: load runtime switches, backfill permanent venue slugs, start workers.
+  const vaenueTimers = [];
+  try {
+    const vf = require('./features/vaenue/features');
+    await vf.refreshRuntimeFlags();
+    const fixed = await require('./features/vaenue/slugs').backfillPermanentSlugs();
+    if (fixed) console.log(`[venues] allocated ${fixed} permanent slug(s)`);
+    vaenueTimers.push(vf.startRefreshWorker ? vf.startRefreshWorker() : setInterval(() => vf.refreshRuntimeFlags().catch(() => {}), 30000));
+    vaenueTimers.push(require('./features/vaenue/usage').startWorker(allMeetings()));
+    vaenueTimers.push(require('./features/vaenue/developer').startWorker());
+  } catch (e) { console.warn('[vaenue] startup', e.message); }
   const handleRequest = createRequestHandler();
   const server = http.createServer((req, res) => {
     Promise.resolve(handleRequest(req, res)).catch((err) => {
@@ -72,7 +83,8 @@ async function start() {
   }
   const metricsLog = metrics.startLogger();
   if (metricsLog) timers.push(metricsLog);
-  timers.forEach((t) => t.unref());
+  timers.push(...vaenueTimers);
+  timers.forEach((t) => { try { t.unref(); } catch (_) {} });
 
   // Graceful shutdown (deploys, restarts). Live meetings are NOT ended: they are snapshotted to
   // the database (also written periodically while running) and every client is told to reconnect.

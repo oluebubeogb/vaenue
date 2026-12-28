@@ -60,6 +60,20 @@ Local event search uses SQLite FTS5 and title matching; typo matching can differ
 from PostgreSQL trigram search. Schema changes need migrations in both
 `migrations/` / feature migrations (PostgreSQL) and `migrations/sqlite/`.
 
+## Vaenue platform layer
+
+The transformation blueprint is partly implemented on top of this baseline:
+
+- **Permanent venue links**: every venue gets a unique `vaenue.org/<slug>` address (numeric suffix on collision, reserved system routes blocked, tombstones on delete). Old `/v/<slug>` links keep working.
+- **Instant meetings**: audio-first by default at `/join/:code`; audio + video is optional and the camera starts off.
+- **Runtime feature switches**: `/admin/features` controls capabilities at global, product, plan, account, venue and user scope. Changes are enforced on HTTP APIs and media grants, and audited.
+- **Usage metering**: `/usage` shows audio, video, screen, recording, storage, transcription and AI use against monthly plan allowances. Usage events are idempotent.
+- **Custom domains**: `/domains` connects a customer-owned domain as an alias of an existing venue with a DNS TXT challenge. The permanent vaenue.org address always keeps working.
+- **Developer API**: `/domains#developer` creates hashed API keys; `/developers` documents `/api/v1/venues`, `/api/v1/sessions`, attendance, usage and signed webhooks.
+- **Commercial channel**: `vaenue.com` serves pricing and billing entry pages; venues stay on the shared platform.
+
+See [docs/VAENUE_PLATFORM.md](docs/VAENUE_PLATFORM.md) for what is done, partial or pending.
+
 ## Architecture
 
 One Node process serves the API, the front end and a WebSocket hub for live room state; PostgreSQL stores everything that lasts; LiveKit carries audio and video on its own server (the separate `livekit-server` repo, so several apps can share it). Each feature lives in its own folder, `src/features/<feature>/`. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the full feature list is in [docs/FEATURE_INVENTORY.md](docs/FEATURE_INVENTORY.md) and the product plan in [docs/BLUEPRINT.md](docs/BLUEPRINT.md).

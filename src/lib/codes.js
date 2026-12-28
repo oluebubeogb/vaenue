@@ -5,7 +5,8 @@ const CODE_RE = /^[a-z0-9]{6}$/;
 const normCode = (c) => String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const isCode = (c) => CODE_RE.test(normCode(c));
 const randCode = (n = 6) => Array.from(crypto.randomBytes(n), (b) => CODE_CH[b % CODE_CH.length]).join('');
-const codeLink = (c) => `/${normCode(c)}`;
+// Instant meetings use /join/:code. Old /<code> links still open in the client for compatibility.
+const codeLink = (c) => `/join/${normCode(c)}`;
 
 // Subscription plans live in src/lib/plans.js. Link rights: free 5 + "-venue"; paid (pro/business/organisation) 5+ clean;
 // a venue's slug4 add-on allows 4+, slug3 allows 3+ (add-ons only work on a paid plan). Never shorter than 3.
@@ -17,7 +18,7 @@ function rankOf(rights) {
   if (rights && typeof rights === 'object') return !rights.clean ? 0 : rights.tier === 'slug3' ? 3 : rights.tier === 'slug4' ? 2 : 1;
   return planRank(rights);
 }
-const RESERVED = new Set(['api', 'www', 'new', 'login', 'signup', 'logout', 'venues', 'venue', 'v', 'r', 'j', 'm', 'e', 'u', 'me', 'admin', 'settings', 'discover', 'feed', 'bible', 'dashboard', 'create', 'session', 'sessions', 'whiteboard', 'static', 'files', 'ws', 'profile', 'home', 'help', 'css', 'js', 'brand', 'icons', 'plan', 'plans', 'wallet', 'payments', 'billing', 'upgrade', 'pricing', 'host', 'replay', 'replays', 'promote', 'earnings', 'projects', 'project', 'p', 'collab']);
+const RESERVED = new Set(['api', 'www', 'new', 'login', 'signup', 'logout', 'venues', 'venue', 'v', 'r', 'j', 'm', 'e', 'u', 'me', 'admin', 'settings', 'discover', 'feed', 'bible', 'dashboard', 'create', 'session', 'sessions', 'whiteboard', 'static', 'files', 'ws', 'profile', 'home', 'help', 'css', 'js', 'brand', 'icons', 'plan', 'plans', 'wallet', 'payments', 'billing', 'upgrade', 'pricing', 'host', 'replay', 'replays', 'promote', 'earnings', 'projects', 'project', 'p', 'collab', 'join', 'developers', 'developer', 'docs', 'domains', 'usage', 'assets', 'health', 'ready', 'metrics', 'commercial', 'embed', 'terms', 'privacy', 'about', 'contact', 'support', 'status']);
 const slugifyBase = (s) => String(s || '').toLowerCase().replace(/-venue$/, '').replace(/[^a-z0-9]/g, '');
 const SLUG_ROUTE_RE = /^(?:[a-z0-9]{3,16}|[a-z0-9]{5,16}-venue)$/;
 
