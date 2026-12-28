@@ -215,6 +215,21 @@ async function dispatchEvent(userId, event, data) {
   return n;
 }
 
+/** Recent webhook delivery attempts for the dashboard. */
+async function listDeliveries(userId, limit = 50) {
+  const rows = await many(
+    `SELECT d.id, d.endpoint_id, d.event, d.status, d.attempts, d.response_status, d.last_error, d.created_at, d.delivered_at, d.next_attempt_at, e.url
+     FROM webhook_deliveries d JOIN webhook_endpoints e ON e.id=d.endpoint_id
+     WHERE e.user_id=$1 ORDER BY d.id DESC LIMIT $2`,
+    [userId, limit]
+  ).catch(() => []);
+  return rows.map((r) => ({
+    id: r.id, endpointId: r.endpoint_id, url: r.url, event: r.event, status: r.status,
+    attempts: Number(r.attempts || 0), responseStatus: r.response_status == null ? null : Number(r.response_status),
+    lastError: r.last_error || null, createdAt: r.created_at, deliveredAt: r.delivered_at || null, nextAttemptAt: r.next_attempt_at || null,
+  }));
+}
+
 /** Deliver due webhook rows. `fetchImpl` is injectable for tests. */
 async function deliverDue({ limit = 20, fetchImpl = globalThis.fetch } = {}) {
   const due = await many(
@@ -254,5 +269,5 @@ function startWorker() {
 module.exports = {
   SCOPES, API_EVENTS, RATE_PER_MIN, KEY_RE, sha256, createKey, listKeys, revokeKey, authenticate, requireScope,
   listApiVenues, createApiVenue, createApiSession, getApiSession, getAttendance,
-  validWebhookUrl, createWebhook, listWebhooks, removeWebhook, signPayload, dispatchEvent, deliverDue, startWorker,
+  validWebhookUrl, createWebhook, listWebhooks, removeWebhook, signPayload, dispatchEvent, listDeliveries, deliverDue, startWorker,
 };

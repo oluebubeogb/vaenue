@@ -15,6 +15,7 @@
  * own speech recognition.
  */
 const usage = require('../../lib/usage');
+const vaenueUsage = require('../vaenue/usage');
 
 module.exports = function routes(route, kit) {
   const { config, readRaw, rateLimit, store, data, stt, httpError, roomParticipant, getAuthUser } = kit;
@@ -98,7 +99,12 @@ module.exports = function routes(route, kit) {
     if (text && mode === 'caption') {
       const rp = w.rp; const p = rp.participant;
       store.broadcast(rp.code, { type: 'caption', participantId: p.id, name: p.name, text, final: true, lang: lang === 'auto' ? 'en' : lang, at: Date.now() });
-      if (rp.meeting.transcribe !== false) await data.addTranscriptSegment({ historyId: rp.meeting.historyId, code: rp.code, speakerKey: p.userId ? `u:${p.userId}` : `p:${p.id}`, speakerName: p.name, text, lang: lang === 'auto' ? 'en' : lang, source: 'stt' });
+      if (rp.meeting.transcribe !== false) {
+        await data.addTranscriptSegment({ historyId: rp.meeting.historyId, code: rp.code, speakerKey: p.userId ? `u:${p.userId}` : `p:${p.id}`, speakerName: p.name, text, lang: lang === 'auto' ? 'en' : lang, source: 'stt' });
+        // Record transcription audio minutes for the speaker's account (or the host for guests).
+        const uid = p.userId || rp.meeting.hostUserId || null;
+        if (uid) await vaenueUsage.recordUsage({ idempotencyKey: `transcription:${rp.code}:${p.id}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`, userId: uid, sessionCode: rp.code, kind: 'transcription_minutes', quantity: Number((secs / 60).toFixed(4)), source: 'server' }).catch(() => null);
+      }
     }
     return { text: text || '', provider: out && out.provider, seconds: secs };
   });

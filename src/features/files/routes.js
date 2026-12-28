@@ -42,8 +42,11 @@ module.exports = function routes(route, kit) {
         f.board = info.pages;
       }
       const roomCode = rp ? rp.code : null;
+      const mb = Math.max(0.0001, buf.length / 1048576);
+      if (u) await require('../vaenue/usage').requireAllowance(u.id, 'storage_mb', mb, 'Your storage allowance for this month is used up. Upgrade for more storage.');
       await uploads.quota(data, { size: buf.length, userId: u && u.id, ownerKey, roomCode });
       const rec = await storage().save(buf, { filename, mime, ownerUserId: u && u.id, ownerKey, roomCode, purpose });
+      if (u && rec && rec.id) await require('../vaenue/usage').recordUsage({ idempotencyKey: `storage:${rec.id}`, userId: u.id, sessionCode: roomCode, kind: 'storage_mb', quantity: Number(mb.toFixed(4)), source: 'server', metadata: { fileId: rec.id, mime } }).catch(() => null);
       log.info('upload', 'ok', { ...f, id: rec.id, driver: rec.driver, bytes: rec.size, url: rec.url, ms: Date.now() - t0 });
       return { id: rec.id, url: rec.url, filename: rec.filename, mime: rec.mime, size: rec.size };
     } catch (e) {
@@ -79,6 +82,7 @@ module.exports = function routes(route, kit) {
       const max = uploads.precheck({ mime, declaredSize: size, rateKey: u ? `u:${u.id}` : `ip:${clientIp(ctx.req)}`, throughNode: false });
       if (size > max) throw httpError(413, `Videos can be up to ${uploads.fmtMB(max)}`);
       const ownerKey = !u && rp ? `p:${rp.participant.id}` : null;
+      if (u) await require('../vaenue/usage').requireAllowance(u.id, 'storage_mb', Math.max(0.0001, size / 1048576), 'Your storage allowance for this month is used up. Upgrade for more storage.');
       await uploads.quota(data, { size, userId: u && u.id, ownerKey, roomCode: rp && rp.code });
       const id = storage.newId();
       const now = new Date();
@@ -110,6 +114,9 @@ module.exports = function routes(route, kit) {
     const head = await storage.headObject(rec.object_key);
     if (!head) throw httpError(409, 'The file is not in storage yet');
     if (head.size != null && Number(rec.size_bytes) && head.size > Number(rec.size_bytes) * 1.05) throw httpError(413, 'The uploaded file is larger than declared');
+    const bytes = head.size != null ? head.size : Number(rec.size_bytes);
+    const uid = rec.owner_user_id || (rp && (rp.participant.userId || rp.meeting.hostUserId)) || null;
+    if (uid && bytes > 0) await require('../vaenue/usage').recordUsage({ idempotencyKey: `storage:${rec.id}`, userId: uid, sessionCode: rec.room_code || (rp && rp.code) || null, kind: 'storage_mb', quantity: Number(Math.max(0.0001, bytes / 1048576).toFixed(4)), source: 'server', metadata: { fileId: rec.id, mime: rec.mime } }).catch(() => null);
     return { id: rec.id, url: storage.publicUrl(rec), filename: rec.filename, mime: rec.mime, size: Number(rec.size_bytes) };
   });
 };

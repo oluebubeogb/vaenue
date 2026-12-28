@@ -257,6 +257,40 @@ test('old link structures are removed: no root /<code> rooms and no /v/:slug ven
   assert.match(room, /location\.origin \+ '\/join\/' \+ fmtCode/);
 });
 
+test('partial-phase work is wired: usage hooks, domain recheck, delivery log and embed SDK', () => {
+  const usage = read('src/features/vaenue/usage.js');
+  assert.match(usage, /async function requireAllowance/);
+  const rec = read('src/features/recording/ws.js');
+  assert.match(rec, /kind: 'recording_minutes'/);
+  assert.match(rec, /hasAllowance\(ownerId, 'recording_minutes', 1\)/);
+  const cap = read('src/features/captions/routes.js');
+  assert.match(cap, /kind: 'transcription_minutes'/);
+  const ai = read('src/features/ai/routes.js');
+  assert.match(ai, /kind: kind === 'catchup' \? 'ai_summary' : 'ai_usage'/);
+  assert.match(ai, /vaenueUsage\.requireAllowance/);
+  const files = read('src/features/files/routes.js');
+  assert.match(files, /kind: 'storage_mb'/);
+  const dom = read('src/features/vaenue/domains.js');
+  assert.match(dom, /async function recheckDomains/);
+  assert.match(dom, /function startWorker/);
+  assert.match(dom, /async function recentAudit/);
+  const dev = read('src/features/vaenue/developer.js');
+  assert.match(dev, /async function listDeliveries/);
+  const routes = read('src/features/vaenue/routes.js');
+  assert.match(routes, /\/api\/domains\/audit/);
+  assert.match(routes, /\/api\/developer\/webhooks\/deliveries/);
+  const page = read('public/js/pages/domains.js');
+  assert.match(page, /\/api\/developer\/webhooks\/deliveries/);
+  assert.match(page, /\/api\/domains\/audit/);
+  const sdk = read('public/sdk/vaenue.js');
+  assert.match(sdk, /VaenueClient/);
+  assert.match(sdk, /data-vaenue-embed/);
+  assert.match(sdk, /\/join\/.*\?embed=1/);
+  const docs = read('public/developers.html');
+  assert.match(docs, /sdk\/vaenue\.js/);
+  assert.match(docs, /data-vaenue-embed/);
+});
+
 test('homepage is product-led and includes the blueprint sections', () => {
   const home = read('public/js/pages/home.js');
   assert.match(home, /A place for people to come together/);

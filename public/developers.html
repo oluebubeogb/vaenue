@@ -84,7 +84,20 @@
   <pre><code>X-Vaenue-Event: session.created
 X-Vaenue-Timestamp: 1798000000
 X-Vaenue-Signature: sha256=HMAC_SHA256(secret, timestamp + "." + rawBody)</code></pre>
-  <p>Verify the signature with your endpoint's signing secret and reject old timestamps. Failed deliveries retry with exponential backoff up to 5 attempts. Duplicate events carry the same <code>id</code>; handle them idempotently.</p>
+  <p>Verify the signature with your endpoint's signing secret and reject old timestamps. Failed deliveries retry with exponential backoff up to 5 attempts. Duplicate events carry the same <code>id</code>; handle them idempotently. Recent delivery attempts, status codes and errors are shown in <a href="/domains#developer">/domains#developer</a>.</p>
+
+  <h2>JavaScript SDK and audio embed</h2>
+  <p>Add the Vaenue SDK to any page. The <code>Vaenue.Client</code> object calls <code>/api/v1</code> with your API key.</p>
+  <pre><code>&lt;script src="https://vaenue.org/sdk/vaenue.js" async&gt;&lt;/script&gt;
+&lt;script&gt;
+  const vaenue = new Vaenue.Client({ apiKey: 'vn_…' });
+  const { session } = await vaenue.createSession({ name: 'Sunday service', media: 'audio' });
+  console.log(session.joinUrl);
+&lt;/script&gt;</code></pre>
+  <p>To embed a room on your own site, add one element. The SDK loads the room in an iframe with microphone access; the room is audio-first and the camera stays off.</p>
+  <pre><code>&lt;script src="https://vaenue.org/sdk/vaenue.js" async&gt;&lt;/script&gt;
+&lt;div data-vaenue-embed data-code="k4m2p9" data-height="640"&gt;&lt;/div&gt;</code></pre>
+  <p>The iframe opens <code>https://vaenue.org/join/k4m2p9?embed=1</code>. On a connected custom domain, pass <code>data-base="https://yourdomain.com"</code>.</p>
 
   <h2>Errors</h2>
   <table>

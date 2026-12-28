@@ -145,6 +145,16 @@ async function hasAllowance(userId, kind, quantity = 1) {
   return line.used + Number(quantity) <= line.included;
 }
 
+/** Throw a 403 upgrade error when this use would go over the caller's monthly allowance. */
+async function requireAllowance(userId, kind, quantity = 1, message) {
+  if (!(await hasAllowance(userId, kind, quantity))) {
+    const k = KINDS[kind];
+    const e = new Error(message || `Your ${(k ? k.label : kind).toLowerCase()} allowance for this month is used up. Upgrade for more.`);
+    e.status = 403; e.upgrade = true; e.expose = true; e.code = 'usage_allowance';
+    throw e;
+  }
+}
+
 /** Sample live rooms: one audio participant-minute per ACTIVE participant per minute bucket. */
 async function sampleActiveMeetings(meetingsMap, now = Date.now()) {
   if (!meetingsMap || !meetingsMap.size) return 0;
@@ -187,4 +197,4 @@ function startWorker(meetingsMap) {
   return timer;
 }
 
-module.exports = { KINDS, DEFAULT_ALLOWANCES, getAllowances, setAllowances, recordUsage, adjustUsage, summary, hasAllowance, monthStart, sampleActiveMeetings, startWorker };
+module.exports = { KINDS, DEFAULT_ALLOWANCES, getAllowances, setAllowances, recordUsage, adjustUsage, summary, hasAllowance, requireAllowance, monthStart, sampleActiveMeetings, startWorker };

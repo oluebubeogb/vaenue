@@ -269,8 +269,75 @@ async function resolveHost(host, path, { skipEntitlement = false } = {}) {
   return { type: 'unknown', host: h, domain: publicDomain(row, venue) };
 }
 
+/** Recent domain audit lines for the dashboard. */
+async function recentAudit(userId, limit = 20) {
+  const rows = await many(
+    `SELECT a.id, a.action, a.target_id, a.detail, a.created_at FROM audit_logs a
+     JOIN custom_domains d ON CAST(d.id AS TEXT) = a.target_id
+     WHERE a.target_type='domain' AND d.user_id=$1 ORDER BY a.id DESC LIMIT $2`,
+    [userId, limit]
+  ).catch(() => []);
+  return rows.map((r) => ({ id: r.id, action: r.action, domainId: r.target_id, detail: r.detail || null, at: r.created_at }));
+}
+
+/**
+ * Periodic DNS/entitlement recheck. Re-verifies TXT records for connected domains,
+ * activates domains whose DNS now passes, and marks active domains whose DNS was removed.
+ * resolveTxt is injectable for tests.
+ */
+async function recheckDomains({ resolveTxt } = {}) {
+  const rows = await many("SELECT * FROM custom_domains WHERE status IN ('awaiting_verification','dns_misconfigured','active','verified','suspended')").catch(() => []);
+  let changed = 0;
+  for (const row of rows) {
+    const venue = await one('SELECT * FROM venues WHERE id=$1', [row.venue_id]).catch(() => null);
+    if (!venue) continue;
+    const ent = await entitlementsFor(row.user_id, row.venue_id).catch(() => ({ allowed: true }));
+    if (!ent.allowed) {
+      if (row.status !== 'suspended') {
+        await q("UPDATE custom_domains SET status='suspended', entitlement_status='suspended', updated_at=NOW() WHERE id=$1", [row.id]).catch(() => {});
+        await q('UPDATE domain_mappings SET active=$1 WHERE domain_id=$2', [0, row.id]).catch(() => {});
+        changed++;
+      }
+      continue;
+    }
+    if (row.status === 'suspended' && row.entitlement_status === 'suspended') {
+      await q("UPDATE custom_domains SET status='active', entitlement_status='active', updated_at=NOW() WHERE id=$1", [row.id]).catch(() => {});
+      await q('UPDATE domain_mappings SET active=$1 WHERE domain_id=$2', [1, row.id]).catch(() => {});
+      changed++;
+      continue;
+    }
+    if (row.status === 'suspended') continue;
+    const res = await verifyTxt(row.domain, row.verification_token, { resolveTxt });
+    await q('UPDATE custom_domains SET last_checked_at=NOW(), updated_at=NOW() WHERE id=$1', [row.id]).catch(() => {});
+    if (res.ok) {
+      if (['awaiting_verification', 'dns_misconfigured', 'verified'].includes(row.status)) {
+        try { await activateMapping(row, venue); } catch (_) {}
+        await q("UPDATE custom_domains SET status='active', verified_at=COALESCE(verified_at,NOW()), ssl_status=CASE WHEN ssl_status IS NULL OR ssl_status='none' THEN 'pending' ELSE ssl_status END, entitlement_status='active', last_error=NULL WHERE id=$1", [row.id]).catch(() => {});
+        await require('./features').audit(row.user_id, 'domain.recheck_active', 'domain', row.id, { domain: row.domain }).catch(() => {});
+        changed++;
+      }
+    } else if (row.status === 'active' || row.status === 'verified') {
+      await q("UPDATE custom_domains SET status='dns_misconfigured', last_error=$2 WHERE id=$1", [row.id, res.error]).catch(() => {});
+      await q('UPDATE domain_mappings SET active=$1 WHERE domain_id=$2', [0, row.id]).catch(() => {});
+      await require('./features').audit(row.user_id, 'domain.recheck_failed', 'domain', row.id, { domain: row.domain, error: res.error }).catch(() => {});
+      changed++;
+    } else {
+      await q("UPDATE custom_domains SET status='dns_misconfigured', last_error=$2 WHERE id=$1", [row.id, res.error]).catch(() => {});
+    }
+  }
+  return changed;
+}
+
+/** Worker: recheck connected domains every 10 minutes. Returns the interval (unref'd). */
+function startWorker() {
+  const timer = setInterval(() => { recheckDomains().catch((e) => console.warn('[domains] recheck', e.message)); }, 10 * 60 * 1000);
+  if (timer.unref) timer.unref();
+  return timer;
+}
+
 module.exports = {
   PLATFORM_HOSTS, COMMERCIAL_HOSTS, challengeName, challengeValue,
   hostOf, hostKind, platformHosts, commercialHosts, normalizeDomain, normalizePath,
   publicDomain, entitlementsFor, listDomains, addDomain, verifyTxt, verifyDomain, removeDomain, resolveHost,
+  recentAudit, recheckDomains, startWorker,
 };

@@ -34,6 +34,7 @@ async function start() {
     vaenueTimers.push(vf.startRefreshWorker ? vf.startRefreshWorker() : setInterval(() => vf.refreshRuntimeFlags().catch(() => {}), 30000));
     vaenueTimers.push(require('./features/vaenue/usage').startWorker(allMeetings()));
     vaenueTimers.push(require('./features/vaenue/developer').startWorker());
+    vaenueTimers.push(require('./features/vaenue/domains').startWorker());
   } catch (e) { console.warn('[vaenue] startup', e.message); }
   const handleRequest = createRequestHandler();
   const server = http.createServer((req, res) => {

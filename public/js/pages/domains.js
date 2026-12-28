@@ -52,12 +52,12 @@ export async function mount(view) {
       const status = pill(STATUS_LABEL[d.status] || d.status, d.status === 'active' ? 'ok' : d.status === 'suspended' ? 'warn' : '');
       const verifyBtn = h('button', { class: 'btn sm primary', type: 'button', onclick: async () => {
         verifyBtn.disabled = true;
-        try { const r = await api(`/api/domains/${d.id}/verify`, { method: 'POST' }); toast(r.message || 'Checked', { icon: r.verified ? 'check' : 'alert' }); await load(); }
+        try { const r = await api(`/api/domains/${d.id}/verify`, { method: 'POST' }); toast(r.message || 'Checked', { icon: r.verified ? 'check' : 'alert' }); await load(); await loadAudit(); }
         catch (err) { toastErr(err); verifyBtn.disabled = false; }
       } }, 'Verify DNS');
       const delBtn = h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => {
         if (!(await confirmDlg(`Remove ${d.domain}? Your venue stays at ${d.fallbackUrl || 'its Vaenue address'}.`, { ok: 'Remove domain' }))) return;
-        try { await api(`/api/domains/${d.id}`, { method: 'DELETE' }); toast('Domain removed', { icon: 'check' }); await load(); } catch (err) { toastErr(err); }
+        try { await api(`/api/domains/${d.id}`, { method: 'DELETE' }); toast('Domain removed', { icon: 'check' }); await load(); await loadAudit(); } catch (err) { toastErr(err); }
       } }, 'Remove');
       return h('div', { class: 'card pad col', style: { gap: '.5rem' } },
         h('div', { class: 'row wrap gap-s', style: { alignItems: 'center' } }, h('strong', null, d.domain), status,
@@ -77,8 +77,8 @@ export async function mount(view) {
   /* ---------------- developer dashboard ---------------- */
   const devBox = h('div', { id: 'developer', class: 'col', style: { gap: '.7rem', marginTop: '1rem' } });
   async function loadDev() {
-    let keys, hooks;
-    try { [keys, hooks] = await Promise.all([api('/api/developer/keys'), api('/api/developer/webhooks')]); } catch (err) {
+    let keys, hooks, deliveries = { deliveries: [] };
+    try { [keys, hooks, deliveries] = await Promise.all([api('/api/developer/keys'), api('/api/developer/webhooks'), api('/api/developer/webhooks/deliveries').catch(() => ({ deliveries: [] }))]); } catch (err) {
       devBox.replaceChildren(h('p', { class: 'muted small' }, err.message || 'Developer tools are not available.'));
       return;
     }
@@ -113,18 +113,37 @@ export async function mount(view) {
     const hookRows = (hooks.webhooks || []).map((w) => h('div', { class: 'row wrap gap-s small', style: { alignItems: 'center' } },
       h('strong', null, w.url), h('span', { class: 'muted' }, (w.events && w.events.length ? w.events.join(', ') : 'all events')),
       h('button', { class: 'btn sm ghost', type: 'button', onclick: async () => { try { await api(`/api/developer/webhooks/${w.id}`, { method: 'DELETE' }); toast('Webhook removed', { icon: 'check' }); await loadDev(); } catch (err) { toastErr(err); } } }, 'Remove')));
+    const deliveryRows = (deliveries.deliveries || []).map((d) => h('div', { class: 'row wrap gap-s small', style: { alignItems: 'center' } },
+      pill(d.status === 'delivered' ? 'Delivered' : d.status === 'failed' ? 'Failed' : 'Pending', d.status === 'delivered' ? 'ok' : d.status === 'failed' ? 'warn' : ''),
+      h('strong', null, d.event), h('span', { class: 'muted grow ellipsis' }, d.url),
+      h('span', { class: 'muted' }, `${d.attempts} attempt${d.attempts === 1 ? '' : 's'}${d.responseStatus ? ' · HTTP ' + d.responseStatus : ''}`),
+      d.lastError ? h('span', { class: 'tiny muted' }, d.lastError.slice(0, 80)) : null));
     devBox.replaceChildren(
       h('h2', { style: { margin: '0' } }, 'Developer API'),
       h('p', { class: 'muted small' }, 'API keys and signed webhooks. See ', h('a', { href: '/developers' }, 'the API docs'), '. Keys are shown once; only a hash is stored.'),
       h('div', { class: 'card pad col', style: { gap: '.5rem' } }, h('strong', null, 'API keys'), ...(keyRows.length ? keyRows : [h('p', { class: 'muted small' }, 'No keys yet.')]), keyForm),
-      h('div', { class: 'card pad col', style: { gap: '.5rem' } }, h('strong', null, 'Webhooks'), ...(hookRows.length ? hookRows : [h('p', { class: 'muted small' }, 'No webhooks yet.')]), hookForm));
+      h('div', { class: 'card pad col', style: { gap: '.5rem' } }, h('strong', null, 'Webhooks'), ...(hookRows.length ? hookRows : [h('p', { class: 'muted small' }, 'No webhooks yet.')]), hookForm,
+        h('div', { class: 'col', style: { gap: '.4rem', marginTop: '.5rem' } }, h('strong', null, 'Recent deliveries'),
+          ...(deliveryRows.length ? deliveryRows : [h('p', { class: 'muted small' }, 'No deliveries yet.')]))));
+  }
+
+  const auditBox = h('div', { class: 'col', style: { gap: '.4rem' } });
+  async function loadAudit() {
+    try {
+      const { audit } = await api('/api/domains/audit');
+      auditBox.replaceChildren(...(audit.length ? audit.map((a) => h('div', { class: 'row wrap gap-s small' },
+        h('strong', null, a.action.replace(/^domain\./, '').replace(/_/g, ' ')),
+        h('span', { class: 'muted grow' }, a.detail || ''), h('span', { class: 'tiny muted' }, String(a.at || '').slice(0, 16).replace('T', ' ')))) : [h('p', { class: 'muted small' }, 'No domain activity yet.')]));
+    } catch (_) { auditBox.replaceChildren(); }
   }
 
   wrap.append(
     h('div', { class: 'card pad col', style: { gap: '.7rem' } }, form),
-    h('div', { class: 'col', style: { gap: '.6rem' } }, h('h2', { style: { margin: 0 } }, 'Your domains'), listBox),
+    h('div', { class: 'col', style: { gap: '.6rem' } }, h('h2', { style: { margin: 0 } }, 'Your domains'), listBox,
+      h('div', { class: 'card pad col', style: { gap: '.4rem' } }, h('strong', null, 'Domain activity'), auditBox)),
     devBox);
   await load();
+  await loadAudit();
   await loadDev();
 }
 

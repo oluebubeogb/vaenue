@@ -20,6 +20,16 @@ module.exports = {
         return;
       }
 
+      // Check the host's monthly recording allowance before recording starts.
+      const ownerId = actor.userId || meeting.hostUserId || null;
+      if (ownerId) {
+        const ok = await require('../vaenue/usage').hasAllowance(ownerId, 'recording_minutes', 1).catch(() => true);
+        if (!ok) {
+          broadcast(meetingCode, { type: 'toast', message: 'Recording allowance used up for this month. Upgrade for more recording minutes.' });
+          return;
+        }
+      }
+
       const options = {
         audio: msg.audio !== false,
         video: msg.video !== false,
@@ -42,6 +52,7 @@ module.exports = {
 
       meeting.recording = {
         id: row && row.id ? row.id : null,
+        userId: ownerId,
         status: 'recording',
         startedAt: Date.now(),
         pausedAt: null,
@@ -117,9 +128,23 @@ module.exports = {
         console.error('[recording] stop', e.message);
       }
 
-      meeting.recording.status = 'stopped';
-      meeting.recording.endedAt = Date.now();
-      meeting.recording.fileUrl = fileUrl;
+      const rec = meeting.recording;
+      const endedAt = Date.now();
+      const pausedMs = (rec.pausedTotalMs || 0) + (rec.status === 'paused' && rec.pausedAt ? endedAt - rec.pausedAt : 0);
+      const minutes = Math.max(0, (endedAt - rec.startedAt - pausedMs) / 60000);
+      rec.status = 'stopped';
+      rec.endedAt = endedAt;
+      rec.fileUrl = fileUrl;
+
+      // Record the recorded duration in the Vaenue usage ledger (idempotent per recording).
+      const ownerId = rec.userId || actor.userId || meeting.hostUserId || null;
+      if (ownerId && minutes > 0) {
+        await require('../vaenue/usage').recordUsage({
+          idempotencyKey: `recording:${rec.id || meetingCode + ':' + rec.startedAt}`,
+          userId: ownerId, sessionCode: meetingCode, kind: 'recording_minutes',
+          quantity: Number(minutes.toFixed(4)), source: 'server', metadata: { recordingId: rec.id || null },
+        }).catch(() => null);
+      }
 
       if (ctx.logActivity) {
         try { ctx.logActivity(meeting, 'recording_stopped', actor, { fileUrl: !!fileUrl }); } catch (_) {}

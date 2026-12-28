@@ -91,6 +91,10 @@ module.exports = function routes(route, kit) {
     const u = await requireUser(ctx.req, ctx.res);
     return { domains: await domains.listDomains(u.id) };
   });
+  route('GET', '/api/domains/audit', async (ctx) => {
+    const u = await requireUser(ctx.req, ctx.res);
+    return { audit: await domains.recentAudit(u.id) };
+  });
   route('POST', '/api/domains', async (ctx) => {
     const u = await requireUser(ctx.req, ctx.res);
     const b = await ctx.body();
@@ -127,6 +131,11 @@ module.exports = function routes(route, kit) {
     const u = await requireUser(ctx.req, ctx.res);
     await features.requireFeature('webhooks', { userId: u.id });
     return { webhooks: await developer.listWebhooks(u.id), events: developer.API_EVENTS };
+  });
+  route('GET', '/api/developer/webhooks/deliveries', async (ctx) => {
+    const u = await requireUser(ctx.req, ctx.res);
+    await features.requireFeature('webhooks', { userId: u.id });
+    return { deliveries: await developer.listDeliveries(u.id) };
   });
   route('POST', '/api/developer/webhooks', async (ctx) => {
     const u = await requireUser(ctx.req, ctx.res);
