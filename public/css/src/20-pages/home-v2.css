@@ -45,3 +45,98 @@
   .vp-split, .vp-pricing { grid-template-columns: 1fr; }
   .vp-foot-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* dictionary-style hero: "vaenue" headword, listen button, rotating definition */
+.vp-dict { padding: clamp(3.2rem, 10vw, 7rem) 0 clamp(2rem, 6vw, 4rem); }
+.vp-word { display: flex; align-items: center; gap: 1rem; }
+.vp-word-txt { min-width: 0; }
+.vp-say {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--accent, #2563eb);
+  box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--accent, #2563eb) 70%, transparent);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.vp-say:hover { transform: scale(1.05); }
+.vp-say:active { transform: scale(0.96); }
+.vp-say:focus-visible { outline: 2px solid var(--accent, #2563eb); outline-offset: 3px; }
+.vp-say.playing { animation: vpSay 0.9s ease; }
+@keyframes vpSay {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #2563eb) 50%, transparent); }
+  100% { box-shadow: 0 0 0 18px transparent; }
+}
+.vp-headword {
+  font-size: clamp(2.6rem, 8vw, 4.6rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin: 0;
+  font-weight: 800;
+  color: var(--vp-ink);
+}
+.vp-ipa {
+  display: block;
+  margin-top: 0.45rem;
+  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  color: var(--vp-muted);
+  font-family: "Charis SIL", "Doulos SIL", "Lucida Sans Unicode", "Arial Unicode MS", system-ui, sans-serif;
+}
+.vp-def {
+  font-size: clamp(1.2rem, 3vw, 1.75rem);
+  line-height: 1.55;
+  max-width: 36ch;
+  margin: 1.7rem 0 2.1rem;
+  color: var(--vp-ink);
+  cursor: pointer;
+}
+.vp-def strong { font-weight: 700; }
+.vp-def-hl {
+  background: color-mix(in srgb, var(--accent, #2563eb) 16%, transparent);
+  color: inherit;
+  padding: 0.04em 0.24em;
+  border-radius: 6px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.vp-def-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  vertical-align: middle;
+  margin-left: 0.2rem;
+  padding: 0.12rem 0.55rem 0.12rem 0.18rem;
+  border-radius: 999px;
+  border: 1px solid var(--vp-line);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--vp-muted);
+  white-space: nowrap;
+}
+.vp-def-src-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 1px solid var(--vp-line);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--vp-muted);
+}
+.vp-def.in { animation: vpDefIn 0.35s ease both; }
+.vp-def.out { opacity: 0; transform: translateY(4px); transition: opacity 0.18s ease, transform 0.18s ease; }
+@keyframes vpDefIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.vp-dict .vp-join-row { margin-top: 0.25rem; }
+@media (prefers-reduced-motion: reduce) {
+  .vp-say, .vp-def.in, .vp-say.playing { animation: none; transition: none; }
+}

@@ -9,7 +9,7 @@ export async function mount(view) {
   view.append(wrap);
   wrap.append(h('div', { class: 'row wrap gap-s', style: { justifyContent: 'space-between', alignItems: 'center' } },
     h('div', null, h('h1', { style: { margin: 0 } }, 'Feature switches'), h('p', { class: 'muted small' }, 'Turn product capabilities on or off at global, product, plan, account, venue or user scope. Changes are enforced on the server and audited.')),
-    h('a', { class: 'btn ghost', href: '/admin', 'data-link': '' }, 'Back to admin')));
+    h('div', { class: 'row gap-s' }, h('a', { class: 'btn ghost', href: '/admin/topbar', 'data-link': '' }, 'Top bar'), h('a', { class: 'btn ghost', href: '/admin', 'data-link': '' }, 'Back to admin'))));
   const body = h('div', { class: 'col', style: { gap: '.8rem' } }, h('p', { class: 'muted small' }, 'Loading…'));
   wrap.append(body);
 

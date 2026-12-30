@@ -291,16 +291,55 @@ test('partial-phase work is wired: usage hooks, domain recheck, delivery log and
   assert.match(docs, /data-vaenue-embed/);
 });
 
-test('homepage is product-led and includes the blueprint sections', () => {
+test('homepage is a minimal dictionary entry for vaenue with the join box, instant meeting and open venue', () => {
   const home = read('public/js/pages/home.js');
-  assert.match(home, /A place for people to come together/);
-  assert.match(home, /Audio-first/);
-  assert.match(home, /Venues are the home/);
-  assert.match(home, /Developer infrastructure/);
-  assert.match(home, /Free and premium/);
-  assert.match(home, /href: '\/developers'|href: "\/developers"/);
-  assert.match(home, /href: '\/upgrade'/);
-  assert.doesNotMatch(home, /Host it\. Stream it\./, 'must not be a clone of the old homepage');
+  // Headword kept as "vaenue", real dictionary senses, and a listen button that says "venue".
+  assert.match(home, /'vaenue'/);
+  assert.match(home, /DEFINITIONS/);
+  assert.match(home, /Merriam-Webster/);
+  assert.match(home, /Oxford/);
+  assert.match(home, /Cambridge Dictionary/);
+  assert.match(home, /vp-say/);
+  assert.match(home, /speak\('venue'/);
+  assert.match(home, /vp-join-input/);
+  assert.match(home, /\/create\?instant=1/);
+  assert.match(home, /href: '\/venues'/);
+  assert.match(home, /vp-footer/);
+  // The eyebrow and the old marketing sections are gone.
+  assert.doesNotMatch(home, /Venues · Sessions · Communities/);
+  assert.doesNotMatch(home, /vp-eyebrow/);
+  assert.doesNotMatch(home, /Developer infrastructure/);
+  assert.doesNotMatch(home, /Free and premium/);
+  assert.doesNotMatch(home, /See plans/);
+});
+
+test('dynamic top bar: defaults, validation, and admin wiring', () => {
+  const topbar = require('../src/features/vaenue/topbar');
+  assert.ok(topbar.DEFAULT_PAGES.length >= 10);
+  const home = topbar.DEFAULT_PAGES.find((p) => p.key === 'home');
+  assert.equal(home.mode, 'auth');
+  assert.equal(home.match, '^/$');
+  const discover = topbar.DEFAULT_PAGES.find((p) => p.key === 'discover');
+  assert.equal(discover.mode, 'links');
+  assert.ok(discover.trail.some((t) => t.label === 'Home'));
+  assert.ok(discover.links.length > 0);
+  const pages = topbar.normalizePages([
+    { key: 'events', label: 'Events', match: '^/events', mode: 'search', trail: [{ label: 'Home', href: '/' }], links: [{ label: 'Bad', href: 'javascript:alert(1)' }] },
+    { key: 'broken', label: 'Broken', match: '([' },
+    { key: 'events', label: 'Duplicate key', match: '^/x' },
+  ]);
+  assert.equal(pages.length, 1);
+  assert.equal(pages[0].mode, 'search');
+  assert.deepEqual(pages[0].links, []);
+  assert.equal(topbar.normalizePages([]), null);
+  const app = read('public/js/app.js');
+  assert.match(app, /\/admin\\\/topbar/);
+  assert.match(app, /id: 'topcrumb'/);
+  assert.doesNotMatch(app, /class: 'topnav'/);
+  const admin = read('public/js/pages/admin-topbar.js');
+  assert.match(admin, /\/api\/admin\/topbar/);
+  const routes = read('src/features/vaenue/routes.js');
+  assert.match(routes, /'\/api\/topbar'/);
 });
 
 test('commercial and developer static pages exist with the right roles', () => {

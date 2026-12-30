@@ -15,6 +15,8 @@
  *   POST /api/admin/features/reset             { key, scope, scopeId?, product? }
  *   GET  /api/admin/audit
  *   GET/PUT /api/admin/usage/allowances
+ *   GET  /api/topbar                           dynamic top bar config (public)
+ *   GET/PUT /api/admin/topbar, POST /api/admin/topbar/reset
  */
 module.exports = function routes(route, kit) {
   const { requireUser, getAuthUser, httpError, int, roomParticipant, normCode } = kit;
@@ -22,6 +24,7 @@ module.exports = function routes(route, kit) {
   const usage = require('./usage');
   const domains = require('./domains');
   const developer = require('./developer');
+  const topbar = require('./topbar');
 
   async function admin(ctx) {
     const u = await requireUser(ctx.req, ctx.res);
@@ -224,5 +227,25 @@ module.exports = function routes(route, kit) {
     const u = await admin(ctx);
     const b = await ctx.body();
     return { allowances: await usage.setAllowances(b.allowances || b, u.id) };
+  });
+
+  /* ------------------------------------------------------------ top bar */
+  route('GET', '/api/topbar', async (ctx) => {
+    ctx.res.setHeader('Cache-Control', 'no-store');
+    return topbar.getConfig();
+  });
+  route('GET', '/api/admin/topbar', async (ctx) => {
+    await admin(ctx);
+    ctx.res.setHeader('Cache-Control', 'no-store');
+    return topbar.getConfig({ fresh: true });
+  });
+  route('PUT', '/api/admin/topbar', async (ctx) => {
+    const u = await admin(ctx);
+    const b = await ctx.body();
+    return topbar.saveConfig(b, u.id);
+  });
+  route('POST', '/api/admin/topbar/reset', async (ctx) => {
+    const u = await admin(ctx);
+    return topbar.resetConfig(u.id);
   });
 };

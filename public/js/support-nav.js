@@ -16,20 +16,20 @@ function paint(open) {
   b.setAttribute('aria-label', `${open} open tickets`);
 }
 
-/** Show (or remove) the Supports button next to Books for the signed-in user. */
+/** Show (or remove) the Supports button in the top bar's utility group for the signed-in user. */
 export async function initSupportNav(user, navigate) {
   document.querySelectorAll('[data-nav-supports]').forEach((n) => n.remove());
   role = null;
   if (!user) return;
   try { role = await api('/api/support/me'); } catch { role = null; }
   if (!role || !role.staff) return;
-  const books = document.querySelector('.topnav [data-nav-books]');
-  if (!books) return;
+  const utils = document.querySelector('#toputils');
+  if (!utils) return;
   const btn = h('a', {
     class: 'topnav-supports icon-btn', href: '/supports', 'data-link': '', 'data-nav-supports': '', 'data-nav': '/supports',
     'data-tip': 'Supports', 'aria-label': 'Supports', html: icon('headphones', { size: 18 }),
   });
-  books.after(btn);
+  utils.prepend(btn);
   paint(role.counts ? role.counts.open : 0);
   btn.addEventListener('click', (e) => { if (navigate) { e.preventDefault(); navigate('/supports'); } });
 }

@@ -118,7 +118,11 @@ function salesLeadsCard() {
 export async function mount(view) {
   if (!requireLogin('Sign in to continue')) return;
   view.classList.add('admin-view');
-  const head = h('div', { class: 'page-head admin-head' }, h('h1', { html: `<span class="ico-tile" data-group="admin">${icon('shield', { size: 20 })}</span> Admin` }));
+  const head = h('div', { class: 'page-head admin-head row wrap gap-s', style: { justifyContent: 'space-between', alignItems: 'center' } },
+    h('h1', { html: `<span class="ico-tile" data-group="admin">${icon('shield', { size: 20 })}</span> Admin` }),
+    h('div', { class: 'row gap-s' },
+      h('a', { class: 'btn sm ghost', href: '/admin/features', 'data-link': '' }, 'Feature switches'),
+      h('a', { class: 'btn sm ghost', href: '/admin/topbar', 'data-link': '' }, 'Top bar')));
   if (!state.user.isAdmin) {
     view.append(head, h('div', { class: 'card pad' }, h('h3', null, 'Admins only'),
       h('p', { class: 'muted small' }, 'Add your email to ADMIN_EMAILS in Coolify, redeploy, and confirm your email (Google sign-in counts).')));

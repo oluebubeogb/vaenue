@@ -11,6 +11,7 @@ import './messages/tones.js'; // install audio-unlock handlers before any incomi
 import { installAutoPipGuards, bindShell, primeAutoPip } from './room/session.js';
 import { installPipHotkey, openPopOut } from './pip-hotkey.js';
 import { claimCommerceReturn } from './commerce-return.js';
+import { loadTopbar, renderTopbar } from './topbar.js';
 
 export const state = { config: null, user: null, session: null, prefs: null, route: null, inRoom: false };
 const LS_PREFS = 'venue.prefs';
@@ -173,6 +174,7 @@ const ROUTES = [
   [/^\/login\/?$/, () => import('./pages/login.js')],
   [/^\/admin\/?$/, () => import('./pages/admin.js')],
   [/^\/admin\/features\/?$/, () => import('./pages/admin-features.js')],
+  [/^\/admin\/topbar\/?$/, () => import('./pages/admin-topbar.js')],
   [/^\/domains\/?$/, () => import('./pages/domains.js')],
   [/^\/usage\/?$/, () => import('./pages/usage.js')],
   [/^\/pricing\/?$/, () => import('./pages/upgrade.js')],
@@ -230,6 +232,7 @@ const PAGE_TITLES = [
   [/^\/domains\/?$/, 'Custom domains'],
   [/^\/usage\/?$/, 'Usage'],
   [/^\/admin\/features\/?$/, 'Feature switches'],
+  [/^\/admin\/topbar\/?$/, 'Top bar'],
   [/^\/billing\/?$/, 'Billing'],
   [/^\/host\/?$/, 'Host tools'],
   [/^\/replay\/[^/]+\/?$/, 'Replay'],
@@ -347,9 +350,13 @@ export function setRoomMode(on) {
 }
 
 /* ---------- shell ---------- */
-const NAV = [
-  ['/discover', 'compass', 'Discover'], ['/feed', 'feed', 'Feed'], ['/messages', 'messages', 'Messages'], ['/dashboard', 'dashboard', 'Dashboard'], ['/projects', 'fileText', 'Projects'],
-];
+function paintTopbar(path = location.pathname) {
+  const el = document.getElementById('topcrumb');
+  if (!el) return;
+  try {
+    renderTopbar(el, path || '/', { state, navigate, loginUrl, signupUrl, parseCode, joinPrompt, titleForPath });
+  } catch (e) { console.error(e); }
+}
 function highlightNav(path) {
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const p = a.getAttribute('data-nav');
@@ -358,63 +365,14 @@ function highlightNav(path) {
       : path.startsWith(p);
     a.classList.toggle('on', on);
   });
-  // Books is active for /books (and legacy /bible)
-  document.querySelectorAll('[data-nav-books]').forEach((a) => {
-    a.classList.toggle('on', path.startsWith('/books') || path.startsWith('/bible'));
-  });
-}
-function openBooksPicker(anchor) {
-  // Close any existing
-  document.getElementById('books-picker')?.remove();
-  const rect = anchor.getBoundingClientRect();
-  const picker = h('div', {
-    id: 'books-picker',
-    class: 'books-picker',
-    role: 'menu',
-    'aria-label': 'Choose scripture',
-  });
-  const go = (corpus) => {
-    picker.classList.add('out');
-    setTimeout(() => picker.remove(), 180);
-    navigate(corpus === 'quran' ? '/books?corpus=quran' : '/books?corpus=bible');
-  };
-  picker.append(
-    h('button', { class: 'books-opt', type: 'button', role: 'menuitem', onclick: () => go('bible') },
-      h('span', { class: 'books-opt-ic', html: icon('bookOpen', { size: 18 }) }),
-      h('span', null, 'Bible')),
-    h('button', { class: 'books-opt', type: 'button', role: 'menuitem', onclick: () => go('quran') },
-      h('span', { class: 'books-opt-ic', html: icon('book', { size: 18 }) }),
-      h('span', null, 'Qur’an')),
-  );
-  document.body.append(picker);
-  // Position: prefer under the anchor, keep fully on-screen horizontally
-  const pad = 8;
-  const pw = picker.offsetWidth || 220;
-  let left = rect.left + rect.width / 2 - pw / 2;
-  left = Math.max(pad, Math.min(left, window.innerWidth - pw - pad));
-  let top = rect.bottom + 8;
-  if (top + picker.offsetHeight > window.innerHeight - pad) top = Math.max(pad, rect.top - picker.offsetHeight - 8);
-  picker.style.left = `${left}px`;
-  picker.style.top = `${top}px`;
-  requestAnimationFrame(() => picker.classList.add('show'));
-  const close = (e) => {
-    if (e && picker.contains(e.target)) return;
-    picker.classList.add('out');
-    setTimeout(() => picker.remove(), 180);
-    document.removeEventListener('pointerdown', close, true);
-    document.removeEventListener('keydown', onKey, true);
-  };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  setTimeout(() => {
-    document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', onKey, true);
-  }, 0);
+  paintTopbar(path);
 }
 let creditControl;
 function renderUserSlot() {
   const slot = $('#userslot'); if (!slot) return;
   creditControl?.unsubscribe(); creditControl=null;
   slot.innerHTML = '';
+  paintTopbar();
   setCreditUser(state.user?.id || null);
   import('./messages/live.js').then((m) => m.startLive(state.user?.id || null)).catch(() => {});
   import('./support-nav.js').then((m) => m.initSupportNav(state.user, navigate)).catch(() => {});
@@ -454,25 +412,14 @@ const frag = (s) => document.createRange().createContextualFragment(s);
 function buildShell() {
   const app = $('#app'); app.innerHTML = '';
   const themeBtn = h('button', { class: 'icon-btn', 'data-group': 'settings', 'data-tip': 'Toggle light / dark', 'aria-label': 'Toggle theme', onclick: toggleTheme, html: icon('moon') });
-  const booksBtn = h('button', {
-    class: 'topnav-books',
-    type: 'button',
-    'data-nav-books': '',
-    'aria-haspopup': 'menu',
-    'aria-label': 'Books - Bible and Qur’an',
-    'data-tip': 'Books',
-    html: icon('bookOpen', { size: 18 }) + 'Books',
-  });
-  booksBtn.onclick = (e) => { e.preventDefault(); openBooksPicker(booksBtn); };
   const top = h('header', { class: 'topbar' },
     h('a', { class: 'brand', href: '/', 'data-link': '', 'aria-label': 'Vaenue Home', html: LOGO(30) + '<span>Vaenue</span>' }),
-    h('nav', { class: 'topnav', 'aria-label': 'Primary' },
-      ...NAV.map(([p, ic, l]) => h('a', { href: p, 'data-link': '', 'data-nav': p, 'data-tip': l, 'aria-label': l, html: `<span class="nav-ic">${icon(ic, { size: 18 })}</span>${l}` })),
-      booksBtn),
+    // Breadcrumb + per-page differentiator; painted by paintTopbar() from GET /api/topbar.
+    h('div', { id: 'topcrumb', class: 'topcrumb', role: 'navigation', 'aria-label': 'Page navigation' }),
     h('div', { class: 'grow' }),
-    h('a', { class: 'btn sm primary top-desktop top-create', href: '/create', 'data-link': '', 'data-tip': 'Create', 'aria-label': 'Create', html: icon('plus', { size: 20, stroke: 2.5 }) + '<span class="top-create-lbl">Create</span>' }),
     h('div', { class: 'row', 'data-group': 'nav', style: { gap: '2px' } },
-      themeBtn, h('div', { id: 'userslot', class: 'row' })),
+      h('div', { id: 'toputils', class: 'row', style: { gap: '2px', alignItems: 'center' } }, themeBtn),
+      h('div', { id: 'userslot', class: 'row' })),
   );
   const bottom = h('nav', { class: 'bottomnav', 'aria-label': 'Primary' },
     h('a', { href: '/', 'data-link': '', 'data-nav': '/', html: `<span class="nav-ic">${icon('home', { size: 22 })}</span><span class="nav-lbl">Home</span>` }),
@@ -617,6 +564,7 @@ async function boot() {
   window.addEventListener('popstate', route);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTopSheet(); });
   try { state.config = await api('/api/config'); } catch { state.config = { features: {}, media: {} }; }
+  await loadTopbar();
   await refreshSession();
   await route();
   initPwa();
