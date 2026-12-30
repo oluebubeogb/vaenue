@@ -299,10 +299,9 @@ test('homepage is a minimal dictionary entry for vaenue with the join box, insta
   assert.match(home, /Merriam-Webster/);
   assert.match(home, /vp-def-src-logo/);
   assert.match(home, /\/brand\/dict-merriam-webster\.svg/);
-  assert.match(home, /\/brand\/dict-oxford\.png/);
-  assert.match(home, /\/brand\/dict-cambridge\.png/);
-  assert.match(home, /Oxford/);
-  assert.match(home, /Cambridge Dictionary/);
+  assert.doesNotMatch(home, /dict-oxford|dict-cambridge/);
+  assert.doesNotMatch(home, /Oxford|Cambridge Dictionary/);
+  assert.equal((home.match(/source:/g) || []).length, 1);
   assert.match(home, /vp-say/);
   assert.match(home, /speak\('venue'/);
   assert.match(home, /vp-join-input/);

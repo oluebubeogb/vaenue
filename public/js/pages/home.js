@@ -9,8 +9,6 @@ export const IPA = '/ˈvɛnjuː/';
 /** Real dictionary senses of "venue", with the headword kept as "vaenue". */
 export const DEFINITIONS = [
   { text: 'the place where an organized event, meeting, performance, or trial takes place', source: 'Merriam-Webster', logo: '/brand/dict-merriam-webster.svg' },
-  { text: 'the place where people gather for a concert, play, or other public event', source: 'Oxford', logo: '/brand/dict-oxford.png' },
-  { text: 'the place where a public event or meeting happens', source: 'Cambridge Dictionary', logo: '/brand/dict-cambridge.png' },
 ];
 
 function footer() {
@@ -55,7 +53,8 @@ export async function mount(view) {
 
   // Rotating definition: "A vaenue is <sense>." with its dictionary source.
   let idx = 0;
-  const def = h('p', { class: 'vp-def', role: 'status', 'aria-live': 'polite', title: 'Click for the next definition' });
+  const rotate = DEFINITIONS.length > 1;
+  const def = h('p', { class: rotate ? 'vp-def' : 'vp-def vp-def-single', role: 'status', 'aria-live': 'polite', title: rotate ? 'Click for the next definition' : undefined });
   function paintDef(i, animate) {
     idx = ((i % DEFINITIONS.length) + DEFINITIONS.length) % DEFINITIONS.length;
     const d = DEFINITIONS[idx];
@@ -72,8 +71,10 @@ export async function mount(view) {
     setTimeout(() => { fill(); def.classList.remove('out'); void def.offsetWidth; def.classList.add('in'); }, 550);
   }
   paintDef(0, false);
-  def.addEventListener('click', () => paintDef(idx + 1, true));
-  rotateTimer = setInterval(() => paintDef(idx + 1, true), 6000);
+  if (rotate) {
+    def.addEventListener('click', () => paintDef(idx + 1, true));
+    rotateTimer = setInterval(() => paintDef(idx + 1, true), 6000);
+  }
 
   const hero = h('section', { class: 'vp-hero vp-dict' },
     h('div', { class: 'vp-wrap' },

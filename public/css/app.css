@@ -8885,6 +8885,7 @@ body[data-page="feed"] .main {
   cursor: pointer;
 }
 .vp-def strong { font-weight: 700; }
+.vp-def-single { cursor: default; }
 .vp-def-hl {
   background: color-mix(in srgb, var(--accent, #2563eb) 16%, transparent);
   color: inherit;
