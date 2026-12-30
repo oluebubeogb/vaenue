@@ -1,6 +1,6 @@
 // Homepage: minimal dictionary-style entry for "vaenue" (from "venue"), the join code box,
 // instant meeting and open venue. The command bar (global) and footer stay. No other sections.
-import { icon } from '../icons.js';
+import { icon, LOGO } from '../icons.js';
 import { h, toast } from '../ui.js';
 import { navigate, parseCode } from '../app.js';
 
@@ -18,7 +18,7 @@ function footer() {
   return h('footer', { class: 'vp-footer' },
     h('div', { class: 'vp-wrap vp-foot-grid' },
       h('div', { class: 'vp-foot-brand' },
-        h('a', { class: 'vp-brand', href: '/', 'data-link': '' }, h('img', { src: '/brand/logo.svg', width: 28, height: 28, alt: '' }), 'Vaenue'),
+        h('a', { class: 'vp-brand', href: '/', 'data-link': '', html: LOGO(28) + '<span>Vaenue</span>' }),
         h('p', null, 'One platform for venues, meetings and the communities around them.')),
       col('Product', [['Venues', '/venues'], ['Discover', '/discover'], ['Start a session', '/create?instant=1'], ['Books', '/books']]),
       col('Developers', [['Developer docs', '/developers'], ['API keys', '/domains#developer'], ['Usage', '/usage']]),

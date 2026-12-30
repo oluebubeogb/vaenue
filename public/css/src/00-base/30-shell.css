@@ -36,6 +36,13 @@
 .brand .logo {
   color: var(--accent);
 }
+/* Night mode: the Vaenue logo turns white so it stays clear on dark surfaces. */
+[data-theme="dark"] .brand .logo,
+[data-theme="dark"] .au-logo,
+[data-theme="dark"] .wait-orb,
+[data-theme="dark"] .rh-logo {
+  color: #fff;
+}
 .topnav {
   display: flex;
   gap: 0.25rem;

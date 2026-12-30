@@ -45,10 +45,19 @@
   color: var(--text);
   text-decoration: none;
 }
-.legal-top .brand img {
+.legal-top .brand .logo {
   width: 32px;
   height: 32px;
   display: block;
+  color: var(--accent, #003EA8);
+}
+[data-theme="dark"] .legal-top .brand .logo {
+  color: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .legal-top .brand .logo {
+    color: #fff;
+  }
 }
 .legal-nav {
   display: flex;
