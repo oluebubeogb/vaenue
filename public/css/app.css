@@ -294,14 +294,22 @@ p {
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  font-size: 1.15rem;
+  gap: 0.45rem;
+  font-size: 1.2rem;
+  line-height: 1;
   letter-spacing: -0.03em;
   color: var(--text);
   font-weight: 600;
 }
 .brand .logo {
   color: var(--accent);
+  display: block;
+  flex: none;
+}
+/* The V mark is wide at the top, so its visual centre is above its middle.
+   Lift the word a little so it sits level with the mark. */
+.brand > span {
+  transform: translateY(-0.06em);
 }
 /* Night mode: the Vaenue logo turns white so it stays clear on dark surfaces. */
 [data-theme="dark"] .brand .logo,
@@ -676,21 +684,37 @@ p {
   text-overflow: ellipsis;
 }
 .crumb-auth {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
   color: var(--muted);
   font-size: 0.92rem;
+  line-height: 1;
   white-space: nowrap;
+  padding: 0.3rem 0;
 }
 .crumb-auth strong {
   color: var(--text);
   font-weight: 700;
+  padding-inline: 0.2rem;
 }
 .crumb-auth-link {
   color: var(--accent);
   font-weight: 700;
   text-decoration: none;
+  line-height: 1;
+  padding: 0.36rem 0.42rem;
+  margin-inline: -0.18rem;
+  border-radius: var(--r-pill);
+  transition: background 0.15s, color 0.15s;
 }
 .crumb-auth-link:hover {
-  text-decoration: underline;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.crumb-auth-hi,
+.crumb-auth-or {
+  padding-inline: 0.18rem;
 }
 .crumb-links {
   display: flex;

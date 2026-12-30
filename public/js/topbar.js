@@ -38,11 +38,14 @@ function authBit(ctx) {
   const user = ctx.state && ctx.state.user;
   if (user) {
     const name = String(user.displayName || user.username || '').split(' ')[0];
-    return h('span', { class: 'crumb-auth' }, 'Hi, ', h('strong', null, name || 'there'));
+    return h('span', { class: 'crumb-auth' },
+      h('span', { class: 'crumb-auth-hi' }, 'Hi,'),
+      h('strong', null, name || 'there'));
   }
-  return h('span', { class: 'crumb-auth' }, 'Hi, ',
+  return h('span', { class: 'crumb-auth' },
+    h('span', { class: 'crumb-auth-hi' }, 'Hi,'),
     h('a', { class: 'crumb-auth-link', href: ctx.loginUrl(next), 'data-link': '' }, 'Log in'),
-    ' or ',
+    h('span', { class: 'crumb-auth-or' }, 'or'),
     h('a', { class: 'crumb-auth-link', href: ctx.signupUrl(next), 'data-link': '' }, 'Sign up'));
 }
 

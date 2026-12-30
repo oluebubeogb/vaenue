@@ -411,7 +411,7 @@ function buildShell() {
   const app = $('#app'); app.innerHTML = '';
   const themeBtn = h('button', { class: 'icon-btn', 'data-group': 'settings', 'data-tip': 'Toggle light / dark', 'aria-label': 'Toggle theme', onclick: toggleTheme, html: icon('moon') });
   const top = h('header', { class: 'topbar' },
-    h('a', { class: 'brand', href: '/', 'data-link': '', 'aria-label': 'Vaenue Home', html: LOGO(30) + '<span>Vaenue</span>' }),
+    h('a', { class: 'brand', href: '/', 'data-link': '', 'aria-label': 'Vaenue Home', html: LOGO(27) + '<span>Vaenue</span>' }),
     // Breadcrumb + per-page differentiator; painted by paintTopbar() from GET /api/topbar.
     h('div', { id: 'topcrumb', class: 'topcrumb', role: 'navigation', 'aria-label': 'Page navigation' }),
     h('div', { class: 'grow' }),
