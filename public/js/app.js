@@ -397,8 +397,6 @@ function renderUserSlot() {
     ]);
     creditControl=creditBadge();
     slot.append(creditControl.badge,b);
-  } else {
-    slot.append(h('a', { class: 'btn sm primary', href: loginUrl(location.pathname + location.search), 'data-link': '' }, frag(icon('login', { size: 16 })), 'Log in'));
   }
   const meLink = document.querySelector('.bottomnav [data-nav="/me"]');
   if (meLink) {

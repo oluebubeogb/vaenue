@@ -30,6 +30,8 @@ export function findPage(path) {
 }
 
 const crumbLink = (label, href) => h('a', { class: 'crumb-link', href, 'data-link': '' }, label);
+// Pages that need an account: hide these quick links while the visitor is logged out.
+const LOGGED_OUT_HIDDEN = /^\/(create|dashboard)(?:[/?#]|$)/;
 
 function authBit(ctx) {
   const next = location.pathname + location.search;
@@ -91,14 +93,16 @@ export function renderTopbar(el, path, ctx) {
 
   const mode = page ? page.mode : 'auto';
   const effective = mode === 'auto' ? (path === '/' ? 'auth' : 'links') : mode;
+  const guest = !(ctx.state && ctx.state.user);
+  const pageLinks = ((page && page.links) || []).filter((l) => !guest || !LOGGED_OUT_HIDDEN.test(l.href));
   const diff = [];
   if (page && page.lead) diff.push(h('span', { class: 'crumb-lead' }, page.lead));
   if (effective === 'auth') {
     diff.push(authBit(ctx));
-    const links = linksBit(page && page.links);
+    const links = linksBit(pageLinks);
     if (links) diff.push(links);
   } else if (effective === 'links') {
-    const links = linksBit(page && page.links);
+    const links = linksBit(pageLinks);
     if (links) diff.push(links);
   } else if (effective === 'search') {
     diff.push(searchBit(ctx));

@@ -336,6 +336,9 @@ test('dynamic top bar: defaults, validation, and admin wiring', () => {
   assert.match(app, /\/admin\\\/topbar/);
   assert.match(app, /id: 'topcrumb'/);
   assert.doesNotMatch(app, /class: 'topnav'/);
+  assert.doesNotMatch(app, /slot\.append\(h\('a', \{ class: 'btn sm primary', href: loginUrl/);
+  const tb = read('public/js/topbar.js');
+  assert.match(tb, /LOGGED_OUT_HIDDEN/);
   const admin = read('public/js/pages/admin-topbar.js');
   assert.match(admin, /\/api\/admin\/topbar/);
   const routes = read('src/features/vaenue/routes.js');
