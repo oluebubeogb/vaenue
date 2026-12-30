@@ -297,6 +297,10 @@ test('homepage is a minimal dictionary entry for vaenue with the join box, insta
   assert.match(home, /'vaenue'/);
   assert.match(home, /DEFINITIONS/);
   assert.match(home, /Merriam-Webster/);
+  assert.match(home, /vp-def-src-logo/);
+  assert.match(home, /\/brand\/dict-merriam-webster\.svg/);
+  assert.match(home, /\/brand\/dict-oxford\.png/);
+  assert.match(home, /\/brand\/dict-cambridge\.png/);
   assert.match(home, /Oxford/);
   assert.match(home, /Cambridge Dictionary/);
   assert.match(home, /vp-say/);

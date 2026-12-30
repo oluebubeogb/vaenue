@@ -8,9 +8,9 @@ export const IPA = '/ˈvɛnjuː/';
 
 /** Real dictionary senses of "venue", with the headword kept as "vaenue". */
 export const DEFINITIONS = [
-  { text: 'the place where an organized event, meeting, performance, or trial takes place', source: 'Merriam-Webster' },
-  { text: 'the place where people gather for a concert, play, or other public event', source: 'Oxford' },
-  { text: 'the place where a public event or meeting happens', source: 'Cambridge Dictionary' },
+  { text: 'the place where an organized event, meeting, performance, or trial takes place', source: 'Merriam-Webster', logo: '/brand/dict-merriam-webster.svg' },
+  { text: 'the place where people gather for a concert, play, or other public event', source: 'Oxford', logo: '/brand/dict-oxford.png' },
+  { text: 'the place where a public event or meeting happens', source: 'Cambridge Dictionary', logo: '/brand/dict-cambridge.png' },
 ];
 
 function footer() {
@@ -64,7 +64,7 @@ export async function mount(view) {
         'A ', h('strong', null, 'vaenue'), ' is ',
         h('mark', { class: 'vp-def-hl' }, d.text),
         ' ',
-        h('span', { class: 'vp-def-src' }, h('span', { class: 'vp-def-src-mark', 'aria-hidden': 'true' }, 'W'), d.source));
+        h('span', { class: 'vp-def-src' }, h('img', { class: 'vp-def-src-logo', src: d.logo, alt: '', width: 22, height: 22, loading: 'lazy' }), d.source));
     };
     if (!animate || reduceMotion()) { fill(); return; }
     def.classList.remove('in');
