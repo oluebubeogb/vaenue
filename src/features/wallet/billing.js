@@ -20,8 +20,8 @@ async function check(meeting) {
   // reopen a leftover closing/manual-stop row instead of 409/410.
   const ensured=await data.ensureLive(meeting,{ownerId,force});
   if(!ensured||ensured.state!=='active') {
-    await require('../../rooms/lifecycle').endMeeting(meeting.code,ensured?.end_reason||'credits-exhausted',{trigger:'billing-check',billingState:ensured&&ensured.state});
-    throw fail(410,'This meeting has ended because its credits ran out or it was closed');
+    await require('../../rooms/lifecycle').endMeeting(meeting.code,ensured?.end_reason||'history-ended',{trigger:'billing-check',billingState:ensured&&ensured.state});
+    throw fail(410,'This meeting has ended');
   }
   let row;
   try { row=await data.settle(meeting.billingId,{ownerId}); }
@@ -30,8 +30,8 @@ async function check(meeting) {
     row=ensured;
   }
   if(!row||row.state!=='active') {
-    await require('../../rooms/lifecycle').endMeeting(meeting.code,row?.end_reason||'credits-exhausted',{trigger:'billing-check',billingState:row&&row.state});
-    throw fail(410,'This meeting has ended because its credits ran out or it was closed');
+    await require('../../rooms/lifecycle').endMeeting(meeting.code,row?.end_reason||'history-ended',{trigger:'billing-check',billingState:row&&row.state});
+    throw fail(410,'This meeting has ended');
   }
   return row;
 }
@@ -175,18 +175,9 @@ async function tick(now=Date.now()) {
           await recoverSession(row,now);
           continue;
         }
-        const balanceUnits=Number(row.balance_units??0);
-        let counts=meeting._counts||{publishers:1,viewers:0};
-        const due=row.user_id==null ? now>=Number(row.free_until_ms||row.started_ms) : now>=Number(row.free_until_ms||row.started_ms) && now-Number(row.accounted_ms)>=Math.min(5000,Number(row.balance_units??0));
-        if(due){
-          let fresh=meeting._counts&&now-(meeting._presenceAt||0)<config.RESTART.presenceWriteMs?meeting._counts:null;
-          if(!fresh){ await observe(meeting,now); fresh=meeting._counts; }
-          counts=fresh;
-          if(meeting._present) await data.markPresent(row.id,now);
-          row=await data.settle(row.id,{now,ownerId,force:true,publishers:counts.publishers,viewers:counts.viewers});
-        }
-        if(row.state!=='active'&&!data.RESTARTISH.has(row.end_reason))await require('../../rooms/lifecycle').endMeeting(row.code,row.end_reason,{trigger:'billing-tick',userId:row.user_id,chargedUnits:row.charged_units});
-        else warnLowCredit(meeting,row,balanceUnits,counts,now);
+        if(meeting._present) await data.markPresent(row.id,now);
+        // Meetings are free and unlimited: no settle/debit step and no low-credit warning.
+        if(row.state!=='active'&&!data.RESTARTISH.has(row.end_reason))await require('../../rooms/lifecycle').endMeeting(row.code,row.end_reason,{trigger:'billing-tick',userId:row.user_id});
       } catch(e) {console.warn('[billing] reconcile',row.id,e.message);}
     }
     await sweepEndedCopies(now).catch(e=>console.warn('[billing] ended copies',e.message));
@@ -198,21 +189,7 @@ const LOW_CREDIT_STEPS=[1,2,5]; // minutes left; each is announced once per room
  * Tell everyone in the room, before the cut-off, that the host's credits (plus any free time left) are
  * about to run out. The meeting still ends at zero, but never without this warning first.
  */
-function warnLowCredit(meeting,row,balanceUnits,counts,now=Date.now()) {
-  try {
-    const rates=require('./rates');
-    const freeUntil=Number(row.free_until_ms||row.started_ms);
-    const perMin=Math.max(1,rates.unitsForElapsed(60000,(counts||{}).publishers??1,(counts||{}).viewers??0));
-    const left=Math.max(0,(freeUntil-now)/60000)+Math.max(0,balanceUnits)/perMin;
-    const step=LOW_CREDIT_STEPS.find(m=>left<=m);
-    if(step===undefined){ if(left>LOW_CREDIT_STEPS[LOW_CREDIT_STEPS.length-1]+1)delete meeting._lowCreditStep; return; }
-    if(meeting._lowCreditStep!==undefined&&step>=meeting._lowCreditStep)return;
-    meeting._lowCreditStep=step;
-    const msg={type:'credits-low',minutesLeft:Math.round(left*10)/10,endsAtMs:Math.round(now+left*60000),balanceCredits:balanceUnits/require('./rules').UNITS_PER_CREDIT,inFreePeriod:now<freeUntil,hostSignedIn:row.user_id!=null};
-    store.broadcast(meeting.code,msg);
-    console.warn(`[meeting-end] warning code=${meeting.code} reason=credits-low minutesLeft=${msg.minutesLeft} balanceCredits=${msg.balanceCredits} billingId=${row.id} userId=${row.user_id}`);
-  } catch(e){ console.warn('[billing] low-credit warning',e.message); }
-}
+function warnLowCredit() { /* meetings are free and unlimited: no low-credit warnings */ }
 async function cleanupTick(now=Date.now()) {
   if(mediaBusy||stopping)return;mediaBusy=true;
   try {

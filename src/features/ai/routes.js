@@ -5,7 +5,6 @@
 module.exports = function routes(route, kit) {
   const { config, clientIp, rateLimit, getAuthUser, data, ai, bible, httpError, roomParticipant, int, requireUser } = kit;
   const usage = require('../../lib/usage');
-  const vaenueUsage = require('../vaenue/usage');
   const { mockFineTune } = require('./finetune');
 
   // ------------------------------------------------------------ AI
@@ -28,22 +27,10 @@ module.exports = function routes(route, kit) {
     return t;
   }
   const usageUser = (who) => (who && who.u && who.u.id) || (who && who.rp && (who.rp.participant.userId || who.rp.meeting.hostUserId)) || null;
-  async function recordAi(uid, kind, who) {
-    if (!uid) return;
-    await vaenueUsage.recordUsage({
-      idempotencyKey: `ai:${uid}:${kind}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
-      userId: uid, sessionCode: who && who.rp ? who.rp.code : null,
-      kind: kind === 'catchup' ? 'ai_summary' : 'ai_usage', quantity: 1, source: 'server', metadata: { kind },
-    }).catch(() => null);
-  }
   async function metered(ctx, kind, who, fn) {
-    const uid = usageUser(who);
-    if (uid) await vaenueUsage.requireAllowance(uid, kind === 'catchup' ? 'ai_summary' : 'ai_usage', 1, 'Your monthly AI allowance is used up. Upgrade for more AI requests.');
     const t = await spend(ctx, kind, who);
     try {
-      const out = await fn();
-      await recordAi(uid, kind, who);
-      return out;
+      return await fn();
     } catch (e) { await t.refund(); throw e; }
   }
   const aiOut = (r) => ({ text: r.text, provider: r.provider, model: r.model, mock: !!r.mock });
@@ -75,12 +62,9 @@ module.exports = function routes(route, kit) {
     const who = await aiGuard(ctx);
     const b = await ctx.body();
     const notes = String(b.notes || '');
-    const uid = usageUser(who);
-    if (uid) await vaenueUsage.requireAllowance(uid, 'ai_usage', 1, 'Your monthly AI allowance is used up. Upgrade for more AI requests.');
     const t = await spend(ctx, 'title', who);
     let r;
     try { r = await ai().titleDescription(notes, b.category); } catch (e) { await t.refund(); throw e; }
-    await recordAi(uid, 'title', who);
     let out = {};
     try { out = JSON.parse(String(r.text).replace(/^```(json)?|```$/g, '').trim()); } catch (_) { out = { title: String(r.text).split('\n')[0].slice(0, 80), description: String(r.text).slice(0, 400) }; }
     const tags = Array.isArray(out.tags)

@@ -19,11 +19,11 @@ test('plan defaults match the approved table and server ceilings cap them', () =
   const s = plans.envDefaults();
   assert.deepEqual(plans.limitsFor(s, 'free'), { venues: 1, audience: 100, meeting: 25, speakerSeats: 2, includedCredits: 0, projects: 3, uploadBytes: 250 * 1048576, uploadMB: 250 });
   const p = plans.limitsFor(s, 'premium');
-  assert.equal(p.venues, 3); assert.equal(p.audience, 300); assert.equal(p.meeting, 50); assert.equal(p.speakerSeats, 4); assert.equal(p.includedCredits, 2000);
+  assert.equal(p.venues, 3); assert.equal(p.audience, 300); assert.equal(p.meeting, 50); assert.equal(p.speakerSeats, 4); assert.equal(p.includedCredits, 0);
   const b = plans.limitsFor(s, 'business');
-  assert.equal(b.venues, 10); assert.equal(b.audience, 500); assert.equal(b.includedCredits, 5000);
+  assert.equal(b.venues, 10); assert.equal(b.audience, 500); assert.equal(b.includedCredits, 0);
   const o = plans.limitsFor(s, 'organisation');
-  assert.equal(o.venues, 20); assert.equal(o.audience, 1000); assert.equal(o.speakerSeats, 10); assert.equal(o.includedCredits, 12000);
+  assert.equal(o.venues, 20); assert.equal(o.audience, 1000); assert.equal(o.speakerSeats, 10); assert.equal(o.includedCredits, 0);
   assert.equal(plans.priceFor(s, 'premium', 'month'), 1500000); assert.equal(plans.priceFor(s, 'premium', 'year'), 15000000);
   assert.equal(plans.priceFor(s, 'pro', 'month'), 1500000);
   assert.equal(plans.priceFor(s, 'business', 'month'), 3500000); assert.equal(plans.priceFor(s, 'business', 'year'), 35000000);
@@ -145,10 +145,10 @@ test('Free plan gating: one venue, -venue links, and AI billed from the credit w
   assert.equal(ask.status, 200, JSON.stringify(ask.body));
   assert.equal(ask.body.aiLeft, undefined);
   const t = await plans.takeAi({ kind: 'summary', ownerId: bobId });
-  assert.equal(t.ok, true); assert.equal(t.cost, 1);
+  assert.equal(t.ok, true); assert.equal(t.cost, 0);
   await db.q('UPDATE credit_wallets SET balance_units=0, plan_balance_units=0 WHERE user_id=$1', [aliceId]);
-  const over = await alice.post('/api/ai/translate', { text: 'hello', lang: 'French' });
-  assert.equal(over.status, 402); assert.match(over.body.error, /credits/i);
+  const free = await alice.post('/api/ai/translate', { text: 'hello', lang: 'French' });
+  assert.equal(free.status, 200, 'AI uses fair use, not wallet balance');
 });
 
 test('unsigned AI is denied; a per-IP cap remains as an abuse guard', { skip }, async () => {
@@ -158,7 +158,7 @@ test('unsigned AI is denied; a per-IP cap remains as an abuse guard', { skip }, 
   const rates = require('../src/features/wallet/rates');
   await db.q('INSERT INTO credit_wallets(user_id, balance_units) VALUES ($1,$2)', [host, 100 * rates.UNITS_PER_CREDIT]);
   const a = await plans.takeAi({ kind: 'catchup', ownerId: host });
-  assert.equal(a.ok, true); assert.equal(a.cost, 1);
+  assert.equal(a.ok, true); assert.equal(a.cost, 0);
   await a.refund();
   plans.clearCache();
   const saved = process.env.AI_GUEST_PER_IP_DAILY; process.env.AI_GUEST_PER_IP_DAILY = '2';

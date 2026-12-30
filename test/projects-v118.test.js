@@ -95,7 +95,7 @@ test('token TTL survives reconnects and ghost rooms are only ended when empty', 
 test('the client explains every end and gets the call back after a drop', () => {
   const room = read('public/js/room/room.js');
   assert.match(room, /function endNotice\(m, isHost\)/);
-  for (const reason of ['credits-exhausted', 'host-ended', 'inactivity', 'empty', 'stale-presence', 'restart-lost', 'removed', 'gone']) assert.ok(room.includes(`case '${reason}'`), reason);
+  for (const reason of ['host-ended', 'inactivity', 'empty', 'stale-presence', 'restart-lost', 'removed', 'gone']) assert.ok(room.includes(`case '${reason}'`), reason);
   assert.doesNotMatch(room, /'The session has ended'/);
   assert.match(room, /retryMedia\(why\)/, 'an unexpected media drop retries with a fresh token');
   assert.match(room, /ended\(\{ reason: e\.code === 4403 \? 'removed' : 'gone' \}\)/);

@@ -28,7 +28,8 @@ function pricePerCreditKobo() {
 }
 
 function welcomeCredits() {
-  return envInt('BILLING_WELCOME_CREDITS', 100, 0, 1e7);
+  // Welcome credits are removed: new accounts start at zero.
+  return 0;
 }
 
 function freeMinutes() {
@@ -112,10 +113,9 @@ function aiCredits(kind, { seconds = 0, chars = 0 } = {}) {
   return Math.max(0, envNum(envName, fallback));
 }
 
-function includedCredits(plan) {
-  const id = plan === 'premium' ? 'pro' : plan;
-  const fallback = { free: 0, pro: 2000, business: 5000, organisation: 12000 }[id] ?? 0;
-  return envInt(`PLAN_${String(id || 'free').toUpperCase()}_INCLUDED_CREDITS`, fallback, 0, 1e9);
+function includedCredits() {
+  // Plans no longer grant wallet credits; AI fair use is separate.
+  return 0;
 }
 
 function aiRatePerUserHourly() {

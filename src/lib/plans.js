@@ -86,9 +86,9 @@ function scaledRates(dayKobo) {
 const DEFAULTS = Object.freeze({
   plans: {
     free: { venues: 1, audience: 100, meeting: 25, speakerSeats: 2, uploadMB: 250, includedCredits: 0, projects: 3, priceMonthKobo: 0, priceYearKobo: 0 },
-    pro: { venues: 3, audience: 300, meeting: 50, speakerSeats: 4, uploadMB: 2048, includedCredits: 2000, projects: 0, priceMonthKobo: 1500000, priceYearKobo: 15000000 },
-    business: { venues: 10, audience: 500, meeting: 75, speakerSeats: 6, uploadMB: 5120, includedCredits: 5000, projects: 0, priceMonthKobo: 3500000, priceYearKobo: 35000000 },
-    organisation: { venues: 20, audience: 1000, meeting: 50, speakerSeats: 10, uploadMB: 10240, includedCredits: 12000, projects: 0, priceMonthKobo: 7500000, priceYearKobo: 75000000 },
+    pro: { venues: 3, audience: 300, meeting: 50, speakerSeats: 4, uploadMB: 2048, includedCredits: 0, projects: 0, priceMonthKobo: 1500000, priceYearKobo: 15000000 },
+    business: { venues: 10, audience: 500, meeting: 75, speakerSeats: 6, uploadMB: 5120, includedCredits: 0, projects: 0, priceMonthKobo: 3500000, priceYearKobo: 35000000 },
+    organisation: { venues: 20, audience: 1000, meeting: 50, speakerSeats: 10, uploadMB: 10240, includedCredits: 0, projects: 0, priceMonthKobo: 7500000, priceYearKobo: 75000000 },
   },
   aiWeights: { ask: 1, translate: 1, title: 1, scripture: 1, summary: 1, catchup: 1, finetune: 1, analysis: 1, transcribe: 1, whiteboard_ai: 1 },
   slugAddons: { slug4: 1000000, slug3: 2500000 }, // kobo, one-off, per venue, paid plans only (4-char ₦10,000, 3-char ₦25,000)
@@ -388,60 +388,55 @@ async function requireFeature(userId, feature, label) {
   return ent;
 }
 
-// ---------------------------------------------------------------- AI credits (wallet)
+// ---------------------------------------------------------------- AI fair use (no wallet charges)
 /**
- * Spend wallet credits for an AI action. A light per-user hourly cap is the only
- * remaining allowance (abuse guard). Guests must sign in. Returns
- * { ok, cost, topUp, needSignIn, refund() }. cost is credits, not daily points.
+ * Fair-use gate for an AI action. No credits are charged. Each signed-in user has a
+ * monthly plan allowance (vaenue/usage kinds ai_summary and ai_usage), a light hourly
+ * abuse cap, and guests share a per-IP daily cap. Usage is recorded here.
  */
-async function takeAi({ kind, ownerId, guestIp, seconds = 0, chars = 0 }) {
+async function takeAi({ kind, ownerId, guestIp }) {
   const rates = require('../features/wallet/rates');
-  const db = require('../core/db');
   const usage = require('./usage');
+  const va = require('../features/vaenue/usage');
   const s = await getSettings();
-  const cost = rates.aiCredits(kind, { seconds, chars });
-  if (!ownerId) return { ok: false, cost, needSignIn: true, topUp: false, refund: async () => {} };
-  if (!cost) return { ok: true, cost: 0, refund: async () => {} };
+  const usageKind = (kind === 'catchup' || kind === 'summary') ? 'ai_summary' : 'ai_usage';
+  const weight = Math.max(1, Number(aiWeight(s, kind)) || 1);
+  if (!ownerId) return { ok: false, cost: 0, needSignIn: true, refund: async () => {} };
+  if (!(await va.hasAllowance(ownerId, usageKind, weight))) {
+    return { ok: false, cost: 0, monthly: true, upgrade: true, refund: async () => {} };
+  }
   const hourly = rates.aiRatePerUserHourly();
   const rate = await usage.take(`u:${ownerId}`, 'ai-hour', 1, hourly);
-  if (!rate.ok) return { ok: false, cost, limited: true, refund: async () => {} };
+  if (!rate.ok) return { ok: false, cost: 0, limited: true, refund: async () => {} };
+  let guestKey = null;
   if (guestIp && s.aiGuestPerIpDaily > 0) {
     const g = await usage.take(`ip:${guestIp}`, 'ai-guest', 1, s.aiGuestPerIpDaily);
     if (!g.ok) {
       await usage.refund(`u:${ownerId}`, 'ai-hour', 1).catch(() => {});
-      return { ok: false, cost, limited: true, guestCap: true, refund: async () => {} };
+      return { ok: false, cost: 0, limited: true, guestCap: true, refund: async () => {} };
     }
+    guestKey = `ip:${guestIp}`;
   }
-  const units = Math.round(cost * rates.UNITS_PER_CREDIT);
-  try {
-    await db.tx(async (c) => {
-      await require('../features/wallet/spend').debitLocked(c, ownerId, units, { kind: 'ai' });
-    });
-  } catch (e) {
-    await usage.refund(`u:${ownerId}`, 'ai-hour', 1).catch(() => {});
-    if (e && e.status === 402) return { ok: false, cost, topUp: true, balanceCredits: e.balanceCredits, refund: async () => {} };
-    throw e;
-  }
+  await va.recordUsage({
+    idempotencyKey: `ai:${ownerId}:${kind}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
+    userId: ownerId, kind: usageKind, quantity: weight, source: 'server', metadata: { kind },
+  }).catch(() => null);
   return {
-    ok: true, cost,
+    ok: true, cost: 0,
     refund: async () => {
-      try {
-        await db.tx(async (c) => {
-          await require('../features/wallet/spend').refundLocked(c, ownerId, units, { kind: 'ai' });
-        });
-      } catch (err) { console.warn('[ai] refund', err.message); }
       await usage.refund(`u:${ownerId}`, 'ai-hour', 1).catch(() => {});
+      if (guestKey) await usage.refund(guestKey, 'ai-guest', 1).catch(() => {});
     },
   };
 }
 async function aiUsed(userId) { return require('./usage').used(`u:${userId}`, 'ai-hour'); }
 function aiTopUpError() {
-  return Object.assign(new Error('Add credits to continue.'), { status: 402, topUp: true, expose: true });
+  return Object.assign(new Error('Your monthly AI allowance is used up. Upgrade for more AI requests.'), { status: 403, upgrade: true, expose: true, code: 'usage_allowance' });
 }
 function throwIfAiDenied(t) {
   if (t && t.ok) return t;
   if (t && t.needSignIn) throw Object.assign(new Error('Sign in to continue.'), { status: 401, expose: true });
-  if (t && t.topUp) throw aiTopUpError();
+  if (t && t.monthly) throw aiTopUpError();
   throw Object.assign(new Error('Please wait a moment and try again.'), { status: 429, expose: true });
 }
 

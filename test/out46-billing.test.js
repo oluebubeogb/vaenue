@@ -43,14 +43,14 @@ test('public plans list Pro, Business and Organisation, without per-feature cred
   const s = plans.envDefaults();
   assert.deepEqual(plans.PLAN_IDS, ['free', 'pro', 'business', 'organisation']);
   assert.equal(plans.canonicalPlan('premium'), 'pro');
-  assert.equal(s.plans.pro.includedCredits, 2000);
-  assert.equal(s.plans.business.includedCredits, 5000);
-  assert.equal(s.plans.organisation.includedCredits, 12000);
+  assert.equal(s.plans.pro.includedCredits, 0);
+  assert.equal(s.plans.business.includedCredits, 0);
+  assert.equal(s.plans.organisation.includedCredits, 0);
   assert.equal(s.plans.pro.priceMonthKobo, 1500000);
   assert.equal(s.plans.business.priceMonthKobo, 3500000);
   assert.equal(s.plans.organisation.priceMonthKobo, 7500000);
   const limits = plans.limitsFor(s, 'pro');
-  assert.equal(limits.includedCredits, 2000);
+  assert.equal(limits.includedCredits, 0);
   assert.equal(limits.aiDaily, undefined);
 });
 
@@ -65,7 +65,7 @@ test('opening a venue starts a billing session, like any other free-entry meetin
   const opened = await host.post('/api/create', { name: 'Venue gathering', venue: venue.body.slug });
   assert.equal(opened.status, 200, JSON.stringify(opened.body));
   const wallet = (await host.get('/api/wallet')).body;
-  assert.equal(wallet.balanceCredits, 100, 'welcome credits');
+  assert.equal(wallet.balanceCredits, 0, 'no welcome credits');
   assert.ok(wallet.billing, 'venue meetings start a billing session');
   assert.equal(wallet.billing.code, opened.body.code);
   const id = (await host.get('/api/session')).body.user.id;

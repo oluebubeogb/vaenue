@@ -154,7 +154,7 @@ test('messages end to end', { skip, timeout: 120000 }, async (t) => {
     const last = (await A.get(`/api/messages/conversations/${conv.id}/messages`)).body.messages.pop();
     assert.equal(last.kind, 'call'); assert.match(last.text, /^Audio call, /);
     const movement = await one('SELECT COUNT(*) AS n FROM credit_ledger WHERE user_id=$1', [A.me.id]).catch(() => ({ n: 0 }));
-    assert.equal(Number(movement.n), 1, 'the signup welcome grant remains the only wallet movement');
+    assert.equal(Number(movement.n), 0, 'signup makes no wallet movement');
     // unanswered -> missed after the ring timeout
     const st2 = await A.post(`/api/messages/conversations/${conv.id}/calls`, { kind: 'audio' });
     assert.equal(st2.status, 201);

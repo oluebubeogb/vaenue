@@ -5,13 +5,9 @@ const one = async (sql, args) => (await q(sql, args)).rows[0] || null;
 const credits = (value) => Number(value) / U;
 const paymentOut = (p) => ({ reference: p.reference, credits: credits(p.credit_units), priceKobo: Number(p.price_kobo), subtotalKobo: Number(p.subtotal_kobo ?? p.price_kobo), feeKobo: Number(p.processing_fee_kobo || 0), feePercent: p.fee_percent == null ? 0 : Number(p.fee_percent), displayCurrency: p.display_currency || p.currency, displayTotalMinor: p.display_total_minor == null ? Number(p.price_kobo) : Number(p.display_total_minor), source: p.source || 'checkout', currency: p.currency, status: p.status, createdAt: p.created_at, paidAt: p.paid_at, authorizationUrl: p.authorization_url || null });
 const getPayment = (ref) => one('SELECT * FROM credit_payments WHERE reference=$1', [ref]);
-async function claimWelcomeNotice(userId) {
-  return tx(async (c) => {
-    const welcome = (await c.query("SELECT delta_units FROM credit_ledger WHERE user_id=$1 AND kind='welcome' LIMIT 1", [userId])).rows[0];
-    if (!welcome) return { show: false };
-    const claimed = (await c.query('UPDATE credit_wallets SET welcome_notice_shown_at=NOW() WHERE user_id=$1 AND welcome_notice_shown_at IS NULL RETURNING user_id', [userId])).rows[0];
-    return { show: !!claimed, credits: credits(welcome.delta_units) };
-  });
+async function claimWelcomeNotice() {
+  // Welcome credits are removed.
+  return { show: false };
 }
 async function balance(userId) {
   const row = await one('SELECT balance_units FROM credit_wallets WHERE user_id=$1', [userId]);

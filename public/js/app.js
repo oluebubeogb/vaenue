@@ -1,5 +1,4 @@
 // Vaenue SPA shell: session, persisted preferences/theme, router, global commands.
-import { creditBadge, setCreditUser } from './credits.js';
 import { icon, LOGO } from './icons.js';
 import { h, $, api, toast, sheet, menu, avatar, initTooltips, debounce, closeTopSheet, toastErr, errText, profilePath } from './ui.js';
 import { mountCommandBar, registerCommands, setBarContext, barVisible, focusBar, refreshBar } from './commands.js';
@@ -74,10 +73,6 @@ export async function refreshSession() {
   } catch { state.session = { authenticated: false }; state.user = null; }
   if (state.user) {
     try { const p = await api('/api/prefs'); const local = loadLocalPrefs(); state.prefs = { ...DEFAULT_PREFS, ...p }; if (p.anonymous) state.prefs = local; applyPrefs(); localStorage.setItem(LS_PREFS, JSON.stringify(state.prefs)); } catch { /* keep local */ }
-    try {
-      const welcome = await api('/api/wallet/welcome-notice', { method: 'POST' });
-      if (welcome.show) await (await import('./pages/login.js')).showWelcomeCredits(welcome.credits);
-    } catch { /* the credit award remains available in the wallet if the welcome notice cannot load */ }
   }
   renderUserSlot();
   renderVerifyBanner();
@@ -367,13 +362,10 @@ function highlightNav(path) {
   });
   paintTopbar(path);
 }
-let creditControl;
 function renderUserSlot() {
   const slot = $('#userslot'); if (!slot) return;
-  creditControl?.unsubscribe(); creditControl=null;
   slot.innerHTML = '';
   paintTopbar();
-  setCreditUser(state.user?.id || null);
   import('./messages/live.js').then((m) => m.startLive(state.user?.id || null)).catch(() => {});
   import('./support-nav.js').then((m) => m.initSupportNav(state.user, navigate)).catch(() => {});
   if (state.user) import('./messages/notify.js').then((m) => m.initNotifyPrompt()).catch(() => {});
@@ -395,8 +387,7 @@ function renderUserSlot() {
       state.user.isAdmin ? { label: 'Admin', icon: 'shield', group: 'admin', run: () => navigate('/admin') } : null, '-',
       { label: 'Sign out', icon: 'logout', group: 'admin', run: logout },
     ]);
-    creditControl=creditBadge();
-    slot.append(creditControl.badge,b);
+    slot.append(b);
   }
   const meLink = document.querySelector('.bottomnav [data-nav="/me"]');
   if (meLink) {

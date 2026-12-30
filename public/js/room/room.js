@@ -1,5 +1,4 @@
 // The live room: pre-join → join/create → waiting → room. The footer command bar doubles as the dock.
-import { creditBadge, refreshCredits } from '../credits.js';
 import { h, esc, api, toast, toastErr, sheet, menu, confirmDlg, promptDlg, copy, isMobile, avatar } from '../ui.js';
 import { icon, LOGO } from '../icons.js';
 import { state, navigate, requireLogin, toggleTheme, extraPref, setExtraPref } from '../app.js';
@@ -470,8 +469,6 @@ class Room {
 function endNotice(m, isHost) {
   switch (m.reason) {
     case 'server-message': return m.message || 'This meeting has ended.';
-    case 'credits-exhausted': return isHost ? 'This meeting ended because your credits ran out. Add credits to start again.' : 'This meeting ended because the host ran out of credits.';
-    case 'credits-required': return 'The free meeting time ended. Sign in and use credits before starting another meeting.';
     case 'host-ended': return isHost ? 'You ended the meeting for everyone.' : 'The host ended the meeting for everyone.';
     case 'admin-ended': return 'A co-host closed the room.';
     case 'admin-countdown': return 'An admin ended this meeting after the end-in-2-minutes warning.';
@@ -494,10 +491,6 @@ Object.assign(Room.prototype, {
   async syncBilling() {
     if (!this.alive || !this.billingFreeUntil || this.me?.role !== 'host') return;
     const left = this.billingFreeUntil - Date.now();
-    if (left <= 2 * 60 * 1000 && !this.billingWarned) {
-      this.billingWarned = true;
-      toast('Your free 15 minutes end soon. Make sure your wallet has credits to continue.', { icon: 'wallet', group: 'billing', ms: 7000 });
-    }
     if (left <= 0) { clearInterval(this.billingSyncTimer); return; }
     if (this.billingClaimed || this.billingClaimBusy) return;
     this.billingClaimBusy = true;
@@ -512,7 +505,6 @@ Object.assign(Room.prototype, {
   },
   enter(r) {
     if (!this.alive) return;
-    this.creditControl?.unsubscribe();
     this.cleanupPrejoin?.({ keepInputs: true });
     this.inRoom = true;
     this.eventId = r.eventId || this.eventId || (this.event && this.event.id) || null;
@@ -1011,8 +1003,7 @@ Object.assign(Room.prototype, {
       this.paidEntry.runtimeEndMs = Number(result.session.runtimeEndMs);
       this.paidEntryWarned = false;
       this.syncPaidEntry();
-      refreshCredits();
-      toast(`Meeting extended by 15 minutes. ${result.balanceCredits} credits remain in your wallet.`, { icon: 'wallet', ms: 6000 });
+      toast(`Meeting extended by 15 minutes. Wallet balance: ${result.balanceCredits}.`, { icon: 'wallet', ms: 6000 });
     } catch (error) {
       toast(error.message || 'Could not extend this meeting', { icon: 'alert', ms: 6000 });
     } finally {
@@ -1160,12 +1151,10 @@ Object.assign(Room.prototype, {
   },
   buildUi() {
     this.headEl = h('header', { class: 'room-head' });
-    this.creditControl=creditBadge({inRoom:true,roomCode:this.code});
-    refreshCredits();
     this.peekHost = h('div', { class: 'peeks', 'aria-live': 'polite' });
     this.netEl = h('div', { class: 'net-banner', hidden: true });
     this.main = h('div', { class: 'room-main' }, this.stageR.el, this.stageR.sideEl, this.panel.el);
-    this.root = h('div', { class: 'room', 'data-layout': this.layout }, h('div', { class: 'room-art', 'aria-hidden': 'true' }), this.headEl, this.creditControl.notice, this.netEl, this.main, this.peekHost);
+    this.root = h('div', { class: 'room', 'data-layout': this.layout }, h('div', { class: 'room-art', 'aria-hidden': 'true' }), this.headEl, this.netEl, this.main, this.peekHost);
     this.view.replaceChildren(this.root);
     if (this.paidEntry?.enabled) {
       this.syncPaidEntry();
@@ -1398,18 +1387,14 @@ Object.assign(Room.prototype, {
   ended(m) {
     if (!this.alive) return;
     this._leaving = true;
-    const openWallet = m.reason === 'credits-exhausted' && this.me?.role === 'host';
     if (this.recorder.state !== 'idle') {
       this.announceRecording(false);
-      if (m.historyId && !openWallet) this.recorder.stopForSession(m.historyId);
+      if (m.historyId) this.recorder.stopForSession(m.historyId);
       else this.recorder.stop();
     }
     const s = roomsStore(); delete s[this.code]; localStorage.setItem('venue.rooms', JSON.stringify(s));
     this.destroy();
-    refreshCredits();
-    const creditEnded = m.reason === 'credits-exhausted' || m.reason === 'credits-required';
-    toast(endNotice(m, this.me?.role === 'host'), { icon: 'phoneOff', ms: creditEnded ? 12000 : 9000 });
-    if (openWallet) { navigate('/wallet'); return; }
+    toast(endNotice(m, this.me?.role === 'host'), { icon: 'phoneOff', ms: 9000 });
     navigate(m.historyId ? '/session/' + m.historyId : m.eventSlug ? '/e/' + m.eventSlug : '/'); setTimeout(() => maybeShowBanner('after-room'), 1500);
   },
   kicked(m) {
@@ -1423,7 +1408,6 @@ Object.assign(Room.prototype, {
     if (this._visPip) document.removeEventListener('visibilitychange', this._visPip);
     this.stopDeviceWatch && this.stopDeviceWatch();
     if (this.onCameraDeviceChange) navigator.mediaDevices?.removeEventListener?.('devicechange', this.onCameraDeviceChange);
-    this.creditControl?.unsubscribe();
     this.cleanupPrejoin && this.cleanupPrejoin();
     this.prejoinInputs?.forEach((track) => track.stop());
     this.prejoinInputs = null;

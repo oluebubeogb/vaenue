@@ -72,24 +72,9 @@ async function grantPlanLocked(c, row, grantUnits, now) {
   return { ...row, balance_units: nextBal, plan_balance_units: grantUnits, plan_grant_units: grantUnits, plan_period_start: start, plan_period_end: end, period_used_units: 0 };
 }
 
-/** Refresh monthly plan credits if the period has ended (or the person just subscribed). */
-async function syncPlanLocked(c, userId, now = new Date()) {
-  let row = await lockWallet(c, userId);
-  const plans = require('../../lib/plans');
-  const ent = await plans.entitlements(userId);
-  const grantCredits = (ent.limits && ent.limits.includedCredits != null) ? Number(ent.limits.includedCredits) : rates.includedCredits(ent.plan);
-  const grantUnits = grantCredits * U;
-  const end = row.plan_period_end ? new Date(row.plan_period_end) : null;
-  const inPeriod = end && !Number.isNaN(end.getTime()) && now < end;
-  if (grantUnits <= 0) {
-    if (Number(row.plan_balance_units || 0) > 0 && !inPeriod) row = await expirePlanLocked(c, row, now);
-    return row;
-  }
-  const needsGrant = !inPeriod || Number(row.plan_grant_units || 0) !== grantUnits;
-  // Mid-period upgrade/downgrade: start a fresh monthly grant of the current allotment.
-  if (!inPeriod) return grantPlanLocked(c, row, grantUnits, now);
-  if (needsGrant && Number(row.plan_grant_units || 0) !== grantUnits) return grantPlanLocked(c, row, grantUnits, now);
-  return row;
+/** Plan credits are removed: plans do not grant wallet balance. Kept as a no-op wallet lock. */
+async function syncPlanLocked(c, userId) {
+  return lockWallet(c, userId);
 }
 
 async function syncPlan(userId, now) {
@@ -103,19 +88,14 @@ async function syncPlan(userId, now) {
  */
 async function debitLocked(c, userId, units, { kind = 'usage', now = new Date(), throughMs = null, billingSessionId = null, extra = {} } = {}) {
   const need = Math.max(0, Math.floor(Number(units) || 0));
-  let row = await syncPlanLocked(c, userId, now instanceof Date ? now : new Date(now));
+  let row = await syncPlanLocked(c, userId);
   if (!need) return { debit: 0, wallet: row, snapshot: snapshot(row) };
   const available = Number(row.balance_units || 0);
   if (available < need) {
     throw fail(402, 'Add credits to continue.', { topUp: true, expose: true, balanceCredits: credits(available), needCredits: credits(need) });
   }
-  const planUnits = Math.max(0, Number(row.plan_balance_units || 0));
-  const fromPlan = Math.min(planUnits, need);
-  const nextPlan = planUnits - fromPlan;
   const nextBal = available - need;
-  const nextUsed = Number(row.period_used_units || 0) + need;
-  const updated = (await c.query(`UPDATE credit_wallets SET balance_units=$2, plan_balance_units=$3, period_used_units=$4, updated_at=NOW()
-    WHERE user_id=$1 RETURNING *`, [userId, nextBal, nextPlan, nextUsed])).rows[0];
+  const updated = (await c.query('UPDATE credit_wallets SET balance_units=$2, updated_at=NOW() WHERE user_id=$1 RETURNING *', [userId, nextBal])).rows[0];
   const cols = ['user_id', 'kind', 'delta_units', 'balance_after_units'];
   const vals = [userId, kind, -need, nextBal];
   if (throughMs != null) { cols.push('through_ms'); vals.push(throughMs); }

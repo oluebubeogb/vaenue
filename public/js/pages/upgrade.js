@@ -22,17 +22,12 @@ const BLURB = {
 const POPULAR = 'pro';
 const FEATURES = [['branding', 'Venue branding: logo, colours, cover, about'], ['recurring', 'Recurring events and meetings'], ['reminders', 'Email reminders (WhatsApp when enabled)'], ['exports', 'Attendance and transcript exports (CSV, Excel)'], ['analytics', 'Analytics dashboard'], ['badge', 'Verified badge (granted on review)'], ['selfPromo', 'Promote your events'], ['ticketing', 'Tickets and donations'], ['replays', 'Cloud replays']];
 const size = (mb) => (mb >= 1024 ? `${Math.round(mb / 102.4) / 10} GB` : `${mb} MB`);
-const creditsLine = (p) => {
-  const n = Number(p.includedCredits || 0);
-  if (p.id === 'free') return 'Credits to get started';
-  return `${n.toLocaleString()} credits each month`;
-};
 const core = (p) => [
   `${p.venues} venue${p.venues === 1 ? '' : 's'}, ${p.id === 'free' ? 'vaenue.org/name-venue links' : 'clean vaenue.org/name links'}`,
   `Up to ${p.audience.toLocaleString()} in stage events`,
   `Up to ${p.meeting} in meetings`,
   `${p.speakerSeats} speaker seats`,
-  creditsLine(p),
+  'Unlimited meetings and fair-use AI',
   `${size(p.uploadMB)} uploads`,
   p.projects ? `${p.projects} project${p.projects === 1 ? '' : 's'}` : 'Unlimited projects',
 ];
@@ -46,14 +41,13 @@ const ENTERPRISE = {
   audience: 'Custom',
   meeting: 'Custom',
   speakerSeats: 'Custom',
-  includedCredits: 0,
   projects: 'Custom',
   uploadMB: 0,
   priceMonthKobo: 0,
   priceYearKobo: 0,
   features: { branding: 1, recurring: 1, reminders: 1, whatsapp: 1, exports: 1, analytics: 1, badge: 1, selfPromo: 1, ticketing: 1, replays: 1, orgMembers: 'Custom' },
 };
-const enterpriseCore = () => ['Custom venues and audience size', 'Custom meeting size and speaker seats', 'A credits plan that fits your usage', 'Unlimited projects', 'Dedicated onboarding and support'];
+const enterpriseCore = () => ['Custom venues and audience size', 'Custom meeting size and speaker seats', 'AI fair use that fits your usage', 'Unlimited projects', 'Dedicated onboarding and support'];
 
 function salesForm() {
   const u = state.user || {};
@@ -197,7 +191,7 @@ export async function mount(view) {
   }
 
   const display = (p, v) => (p.id === 'enterprise' ? 'Custom' : v);
-  const rows = [['Venues', (p) => display(p, p.venues)], ['Stage audience', (p) => display(p, typeof p.audience === 'number' ? p.audience.toLocaleString() : p.audience)], ['Meeting size', (p) => display(p, p.meeting)], ['Speaker seats', (p) => display(p, p.speakerSeats)], ['Credits each month', (p) => (p.id === 'enterprise' ? 'Custom' : p.id === 'free' ? 'To get started' : Number(p.includedCredits || 0).toLocaleString())], ['Uploads', (p) => (p.id === 'enterprise' ? 'Custom' : size(p.uploadMB))], ['Projects', (p) => (p.id === 'enterprise' ? 'Custom' : (Number(p.projects || 0) ? String(p.projects) : 'Unlimited'))],
+  const rows = [['Venues', (p) => display(p, p.venues)], ['Stage audience', (p) => display(p, typeof p.audience === 'number' ? p.audience.toLocaleString() : p.audience)], ['Meeting size', (p) => display(p, p.meeting)], ['Speaker seats', (p) => display(p, p.speakerSeats)], ['AI fair use', () => 'Included'], ['Uploads', (p) => (p.id === 'enterprise' ? 'Custom' : size(p.uploadMB))], ['Projects', (p) => (p.id === 'enterprise' ? 'Custom' : (Number(p.projects || 0) ? String(p.projects) : 'Unlimited'))],
     ...FEATURES.map(([k, l]) => [l.split(':')[0].replace(/ \(.*\)$/, ''), (p) => (p.features && p.features[k] ? '✓' : '-')]), ['Organisation members', (p) => (p.features && p.features.orgMembers) || '-']];
   const compare = h('section', { class: 'pr-compare', id: 'compare', hidden: true },
     h('h2', null, 'Compare plans'),

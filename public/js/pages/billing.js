@@ -77,7 +77,6 @@ export async function mount(view) {
       h('p', { class: 'small' }, line),
       s && s.periodEnd && s.effectivePlan !== 'free' ? h('div', { class: 'bl-dates' }, h('span', null, h('span', { class: 'tiny muted' }, s.cancelAtPeriodEnd || !s.autoRenew ? 'Ends' : 'Renews'), h('strong', null, dayFmt(s.periodEnd))),
         s.periodStart ? h('span', null, h('span', { class: 'tiny muted' }, 'Started'), h('strong', null, dayFmt(s.periodStart))) : null) : null,
-      creditMeter(me),
       h('div', { class: 'bl-meters' }, meter('Venues', me.usage.venues, l.venues)),
       h('p', { class: 'tiny muted' }, `${l.audience.toLocaleString()} stage audience · ${l.meeting} per meeting · ${l.speakerSeats} speaker seats`),
       h('div', { class: 'bl-actions' },

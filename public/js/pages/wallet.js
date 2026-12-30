@@ -389,7 +389,7 @@ export async function mount(view) {
     h(
       "div",
       { class: "page-head" },
-      h("h1", { html: icon("creditCard", { size: 26 }) + "Credit wallet" }),
+      h("h1", { html: icon("creditCard", { size: 26 }) + "Wallet" }),
     ),
     h(
       "section",
@@ -407,7 +407,7 @@ export async function mount(view) {
         h("label", { class: "field", style: { maxWidth: "12rem" } }, h("span", { class: "lbl" }, "Credits to move"), transferAmount),
         transferButton)),
     message,
-    h("section", { class: "card pad" }, h("h2", null, "Buy credits"), form,
+    h("section", { class: "card pad" }, h("h2", null, "Add funds"), form,
       h("a", { class: "tiny wallet-auto", href: "/settings#auto-topup", "data-link": "", html: icon("zap", { size: 14 }) + "Auto top-up when my balance runs low" })),
     h(
       "section",
@@ -419,7 +419,7 @@ export async function mount(view) {
     h(
       "section",
       { class: "card pad" },
-      h("h2", null, "Credit history"),
+      h("h2", null, "Wallet history"),
       entries,
       more,
     ),

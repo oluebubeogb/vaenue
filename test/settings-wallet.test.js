@@ -10,7 +10,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { boot, client, signupPayload } = require('./helpers/server');
-const WELCOME = 100; // credits granted on signup
+const WELCOME = 0; // welcome credits are removed
 const skip = !process.env.DATABASE_URL && process.env.DB_DRIVER !== 'sqlite' ? 'set DATABASE_URL or DB_DRIVER=sqlite' : false;
 const money = require('../src/lib/money');
 const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

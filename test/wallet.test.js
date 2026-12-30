@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const http = require('node:http');
 const { spawnSync } = require('node:child_process');
 const { boot, client, signupPayload } = require('./helpers/server');
-const WELCOME = 100; // credits granted on signup
+const WELCOME = 0; // welcome credits are removed
 const skip = !process.env.DATABASE_URL && process.env.DB_DRIVER !== 'sqlite' ? 'set DATABASE_URL or DB_DRIVER=sqlite' : false;
 const rules = require('../src/features/wallet/rules');
 const { verifyWebhook } = require('../src/features/wallet/paystack');
@@ -168,7 +168,7 @@ test('the same provider transaction cannot credit two purchase references', { sk
   assert.equal((await buyer.get('/api/wallet')).body.balanceCredits, WELCOME + 10);
   const entries = (await buyer.get('/api/wallet/transactions')).body.entries;
   assert.equal(entries.filter((e) => e.type === 'purchase').length, 1);
-  assert.equal(entries.filter((e) => e.type === 'welcome').length, 1);
+  assert.equal(entries.filter((e) => e.type === 'welcome').length, 0);
 });
 
 test('deleting an account cannot silently discard purchased credits or an unfinished checkout', { skip }, async () => {

@@ -111,50 +111,13 @@ async function settleLocked(c,row,now,endReason=null,counts={}) {
       await c.query('UPDATE meeting_history SET ended_at=$2 WHERE id=$1 AND ended_at IS NULL',[row.history_id,new Date(ended).toISOString()]);
       return shape(updated);
     }
-    const freeUntil=Number(row.free_until_ms||row.started_ms), hasStartedBilling=Math.floor(now)>=freeUntil;
-    if(!hasStartedBilling&&!endReason)return shape(row);
-    if(row.user_id!=null) await require('./spend').syncPlanLocked(c, row.user_id, new Date(now));
-    const wallet=row.user_id==null?null:(await c.query('SELECT * FROM credit_wallets WHERE user_id=$1 FOR UPDATE',[row.user_id])).rows[0];
-    const available=Math.max(0,Number(wallet?.balance_units||0)),previous=(endReason&&Math.floor(now)<freeUntil)?Math.floor(now):Math.max(Number(row.accounted_ms),freeUntil);
-    const endpoint=endReason?Math.floor(now):Math.max(freeUntil,Math.floor(now));
-    // Persisted presence: never bill past the last time any server saw people in the room (+grace).
-    // Absent time is skipped (accounted moves on without a debit), so it can never be billed later either.
-    const seen=row.last_seen_ms==null?Number(row.accounted_ms):Number(row.last_seen_ms);
-    const cap=seen+presenceGraceMs();
-    const billTo=Math.max(previous,Math.min(endpoint,cap));
-    const elapsed=Math.max(0,billTo-previous);
-    const pubs = counts.publishers == null ? 1 : counts.publishers;
-    const views = counts.viewers == null ? 0 : counts.viewers;
-    const due=rates.unitsForElapsed(elapsed, pubs, views);
-    // If the room rate is faster than 1 unit/ms, the clock still advances by elapsed ms; we may
-    // run out of credits before the endpoint. Map debit back onto the accounted clock using the rate.
-    const unitsPerMs = elapsed ? due / elapsed : rates.unitsForElapsed(1000, pubs, views) / 1000;
-    const debit=Math.min(due,available);
-    const msCovered = due>0 ? Math.floor(elapsed * (debit / due)) : elapsed;
-    const balance=Math.max(0,available-debit);
-    const through=previous+msCovered;
-    if(debit>0&&row.user_id!=null) {
-      const planUnits=Math.max(0,Number(wallet.plan_balance_units||0));
-      const nextPlan=Math.max(0,planUnits-Math.min(planUnits,debit));
-      const nextUsed=Number(wallet.period_used_units||0)+debit;
-      await c.query('UPDATE credit_wallets SET balance_units=$2,plan_balance_units=$3,period_used_units=$4,updated_at=NOW() WHERE user_id=$1',[row.user_id,balance,nextPlan,nextUsed]);
-      await c.query("INSERT INTO credit_ledger(user_id,billing_session_id,through_ms,kind,delta_units,balance_after_units) VALUES($1,$2,$3,'usage',$4,$5)",[row.user_id,id,through,-debit,balance]);
-    }
-    const exhausted=hasStartedBilling&&balance===0;
-    const reason=exhausted?(row.user_id==null?'credits-required':'credits-exhausted'):endReason;
-    const ended=reason?(exhausted?through:Math.floor(now)):null;
-    const accountedNext=(!exhausted&&billTo<endpoint)?Math.max(through,endpoint):through;
-    // Guarded write: only applies if nobody advanced the clock since we read it (two processes can't both bill one interval).
-    const res=await c.query('UPDATE credit_billing_sessions SET accounted_ms=$2,charged_units=charged_units+$3,low_credit=$4,state=$5,ended_ms=$6,end_reason=$7,cleanup_until_ms=$8 WHERE id=$1 AND accounted_ms=$9 AND state=$10 RETURNING *',[id,accountedNext,debit,balance<=10*U,reason?'closing':'active',ended,reason,reason?ended+11*60*1000:null,Number(row.accounted_ms),'active']);
-    const updated=res.rows[0];
+    // Meetings are free and unlimited. Billing rows track the meeting lifecycle only:
+    // no free-minute cut-off, no debits, and no credits-exhausted end.
+    if(!endReason)return shape(row);
+    const ended=Math.floor(now);
+    const updated=(await c.query("UPDATE credit_billing_sessions SET accounted_ms=GREATEST(accounted_ms,$2),low_credit=false,state='closing',ended_ms=$2,end_reason=$3,cleanup_until_ms=$4 WHERE id=$1 AND state='active' RETURNING *",[id,ended,endReason,ended+11*60*1000])).rows[0];
     if(!updated)throw Object.assign(new Error('billing row changed concurrently'),{status:409});
-    if(reason)await c.query('UPDATE meeting_history SET ended_at=$2 WHERE id=$1 AND ended_at IS NULL',[row.history_id,new Date(ended).toISOString()]);
-    if(reason)require('../../lib/meeting-log').logEnd('billing-closed',{
-      reason,code:row.code,billingId:id,userId:row.user_id,
-      exhausted,balanceCreditsBefore:available/U,balanceCreditsAfter:balance/U,debitCredits:debit/U,dueCredits:due/U,
-      elapsedMin:Math.round(elapsed/600)/100,freeUntil:new Date(freeUntil).toISOString(),startedMin:Math.round((Math.floor(now)-Number(row.started_ms))/600)/100,
-      walletRow:wallet?'yes':(row.user_id==null?'none(anonymous host)':'MISSING'),
-    });
+    await c.query('UPDATE meeting_history SET ended_at=$2 WHERE id=$1 AND ended_at IS NULL',[row.history_id,new Date(ended).toISOString()]);
     return shape(updated);
 }
 async function reconcileLocked(c,userId,now=Date.now()) {
@@ -188,13 +151,8 @@ async function mediaToken(id,room,now=Date.now()) {
     const rooms=typeof row.media_rooms==='string'?JSON.parse(row.media_rooms):row.media_rooms;
     if(!rooms.includes(room))rooms.push(room);
     await c.query('UPDATE credit_billing_sessions SET media_rooms=$2,media_issued=$3 WHERE id=$1',[id,JSON.stringify(rooms),true]);
-    const freeUntil=Number(row.free_until_ms||row.started_ms);
-    if(now<freeUntil)return tokenTtl((freeUntil-now)/1000);
-    if(row.user_id==null)throw fail(410,'Sign in and add credits to continue this meeting');
-    const balance=Number((await c.query('SELECT balance_units FROM credit_wallets WHERE user_id=$1',[row.user_id])).rows[0]?.balance_units||0);
-    const remaining=balance-Math.max(0,now-Math.max(Number(row.accounted_ms),freeUntil));
-    if(remaining<=0)throw fail(410,'The host has run out of credits');
-    return tokenTtl(remaining/1000);
+    // Meetings are free and unlimited: a live session always gets a media token.
+    return tokenTtl(TOKEN_TTL_MAX_S);
   });
 }
 /**
