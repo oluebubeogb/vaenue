@@ -11,7 +11,6 @@ export const DEFINITIONS = [
   { text: 'the place where an organized event, meeting, performance, or trial takes place', source: 'Merriam-Webster' },
   { text: 'the place where people gather for a concert, play, or other public event', source: 'Oxford' },
   { text: 'the place where a public event or meeting happens', source: 'Cambridge Dictionary' },
-  { text: 'the place where a crime is committed or a cause is tried', source: 'Merriam-Webster · law' },
 ];
 
 function footer() {
@@ -70,7 +69,7 @@ export async function mount(view) {
     if (!animate || reduceMotion()) { fill(); return; }
     def.classList.remove('in');
     def.classList.add('out');
-    setTimeout(() => { fill(); def.classList.remove('out'); void def.offsetWidth; def.classList.add('in'); }, 190);
+    setTimeout(() => { fill(); def.classList.remove('out'); void def.offsetWidth; def.classList.add('in'); }, 550);
   }
   paintDef(0, false);
   def.addEventListener('click', () => paintDef(idx + 1, true));
